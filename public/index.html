@@ -1,0 +1,3227 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="theme-color" content="#667eea">
+  <title>费用管理系统</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    
+    :root {
+      --primary: #667eea;
+      --primary-dark: #5a6fd6;
+      --primary-light: #e0e7ff;
+      --success: #10b981;
+      --danger: #ef4444;
+      --warning: #f59e0b;
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --text: #1e293b;
+      --text-muted: #64748b;
+      --border: #e2e8f0;
+      --shadow: 0 1px 3px rgba(0,0,0,0.1), 0 1px 2px rgba(0,0,0,0.06);
+      --shadow-lg: 0 10px 15px -3px rgba(0,0,0,0.1), 0 4px 6px -2px rgba(0,0,0,0.05);
+    }
+    
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+
+    /* 加载动画 */
+    .loading {
+      display: inline-block;
+      width: 20px;
+      height: 20px;
+      border: 3px solid var(--border);
+      border-top-color: var(--primary);
+      border-radius: 50%;
+      animation: spin 1s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .skeleton {
+      background: linear-gradient(90deg, var(--bg) 25%, var(--card) 50%, var(--bg) 75%);
+      background-size: 200% 100%;
+      animation: shimmer 1.5s infinite;
+      border-radius: 8px;
+      height: 20px;
+      margin: 8px 0;
+    }
+    @keyframes shimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+
+    
+    /* ========== 桌面端布局 ========== */
+    .desktop-layout {
+      display: flex;
+      min-height: 100vh;
+    }
+    
+    /* 侧边栏 */
+    .sidebar {
+      width: 260px;
+      background: var(--card);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      position: fixed;
+      height: 100vh;
+      z-index: 100;
+      transition: width 0.3s ease;
+    }
+    
+    .sidebar.collapsed {
+      width: 60px;
+    }
+    
+    .sidebar.collapsed .sidebar-header h1,
+    .sidebar.collapsed .sidebar-header p,
+    .sidebar.collapsed .nav-item span:not(.icon),
+    .sidebar.collapsed .btn-add-desktop span {
+      display: none;
+    }
+    
+    .sidebar.collapsed .nav-item {
+      justify-content: center;
+      padding: 12px;
+    }
+    
+    .sidebar.collapsed .nav-item .icon {
+      margin-right: 0;
+    }
+    
+    .sidebar-toggle {
+      position: absolute;
+      right: -12px;
+      top: 20px;
+      width: 24px;
+      height: 24px;
+      background: var(--primary);
+      color: white;
+      border: none;
+      border-radius: 50%;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      z-index: 101;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+    }
+    
+    .sidebar.collapsed + .main-content,
+    .sidebar.collapsed ~ .main-content {
+      margin-left: 60px;
+      width: calc(100vw - 60px);
+    }
+    
+    .sidebar-header {
+      padding: 24px 20px;
+      border-bottom: 1px solid var(--border);
+    }
+    
+    .sidebar-header h1 {
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--primary);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    
+    .sidebar-header p {
+      font-size: 13px;
+      color: var(--text-muted);
+      margin-top: 4px;
+    }
+    
+    .sidebar-nav {
+      flex: 1;
+      padding: 16px 12px;
+      overflow-y: auto;
+    }
+    
+    .nav-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 16px;
+      border-radius: 10px;
+      cursor: pointer;
+      color: var(--text-muted);
+      font-size: 14px;
+      font-weight: 500;
+      transition: all 0.2s;
+      border: none;
+      background: none;
+      width: 100%;
+      text-align: left;
+    }
+    
+    .nav-item:hover {
+      background: var(--bg);
+      color: var(--text);
+    }
+    
+    .nav-item.active {
+      background: var(--primary-light);
+      color: var(--primary);
+    }
+    
+    .nav-item .icon {
+      font-size: 20px;
+      width: 24px;
+      text-align: center;
+    }
+    
+    .sidebar-footer {
+      padding: 16px;
+      border-top: 1px solid var(--border);
+    }
+    
+    .btn-add-desktop {
+      width: 100%;
+      padding: 14px;
+      background: var(--primary);
+      color: white;
+      border: none;
+      border-radius: 10px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: all 0.2s;
+    }
+    
+    .btn-add-desktop:hover {
+      background: var(--primary-dark);
+      transform: translateY(-1px);
+      box-shadow: var(--shadow-lg);
+    }
+    
+    /* 主内容区 */
+    .main-content {
+      margin-left: 260px;
+      padding: 32px;
+      width: calc(100vw - 260px);
+      min-width: 0;
+      box-sizing: border-box;
+      overflow-x: hidden;
+    }
+    
+    /* 页面内容容器 */
+    .page-content {
+      display: block;
+    }
+    
+    .page-content.hidden {
+      display: none !important;
+    }
+    
+    .page-header {
+      margin-bottom: 28px;
+    }
+    
+    .page-header h2 {
+      font-size: 28px;
+      font-weight: 700;
+      color: var(--text);
+    }
+    
+    .page-header p {
+      font-size: 15px;
+      color: var(--text-muted);
+      margin-top: 6px;
+    }
+    
+    /* 统计卡片 - 桌面端 */
+    .stats-grid-desktop {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 24px;
+      margin-bottom: 32px;
+    }
+    
+    .stat-card-desktop {
+      background: var(--card);
+      border-radius: 16px;
+      padding: 24px;
+      box-shadow: var(--shadow);
+      border: 1px solid var(--border);
+      transition: all 0.2s;
+    }
+    
+    .stat-card-desktop:hover {
+      box-shadow: var(--shadow-lg);
+      transform: translateY(-2px);
+    }
+    
+    .stat-card-desktop .icon {
+      width: 48px;
+      height: 48px;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 24px;
+      margin-bottom: 16px;
+    }
+    
+    .stat-card-desktop.total .icon { background: var(--primary-light); }
+    .stat-card-desktop.pending .icon { background: #fef3c7; }
+    .stat-card-desktop.paid .icon { background: #d1fae5; }
+    
+    .stat-card-desktop h3 {
+      font-size: 14px;
+      color: var(--text-muted);
+      font-weight: 500;
+      margin-bottom: 8px;
+    }
+    
+    .stat-card-desktop .value {
+      font-size: 32px;
+      font-weight: 700;
+      color: var(--text);
+    }
+    
+    /* 卡片 */
+    .card {
+      background: var(--card);
+      border-radius: 16px;
+      box-shadow: var(--shadow);
+      border: 1px solid var(--border);
+      margin-bottom: 24px;
+      overflow-x: auto;
+    }
+    
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 20px 24px;
+      border-bottom: 1px solid var(--border);
+    }
+    
+    .card-title {
+      font-size: 18px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    
+    .card-body {
+      padding: 24px;
+      overflow-x: auto;
+    }
+    
+    /* 表格容器 */
+    .table-container {
+      overflow-x: auto;
+      width: 100%;
+    }
+    
+    /* 表格 - 桌面端 */
+    .data-table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 600px;
+    }
+    
+    .data-table th,
+    .data-table td {
+      padding: 14px 16px;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+    }
+    
+    .data-table th {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      background: var(--bg);
+    }
+    
+    .data-table tr:hover {
+      background: var(--bg);
+    }
+    
+    .data-table td {
+      font-size: 14px;
+    }
+    
+    /* 按钮 */
+    .btn {
+      border: none;
+      border-radius: 8px;
+      padding: 10px 18px;
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.2s;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+    
+    .btn:hover { transform: translateY(-1px); }
+    .btn:active { transform: scale(0.98); }
+    
+    .btn-primary { background: var(--primary); color: white; }
+    .btn-primary:hover { background: var(--primary-dark); }
+    .btn-success { background: var(--success); color: white; }
+    .btn-danger { background: var(--danger); color: white; }
+    .btn-outline { background: transparent; border: 1px solid var(--border); color: var(--text); }
+    .btn-outline:hover { background: var(--bg); }
+    .btn-sm { padding: 6px 12px; font-size: 13px; }
+    
+    /* 筛选栏 */
+    .filter-bar {
+      display: flex;
+      gap: 12px;
+      margin-bottom: 20px;
+      flex-wrap: wrap;
+    }
+    
+    .filter-bar select,
+    .filter-bar input {
+      padding: 10px 14px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 14px;
+      background: var(--card);
+    }
+    
+    /* 状态标签 */
+    .badge {
+      padding: 4px 12px;
+      border-radius: 20px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+    
+    .badge-pending { background: #fef3c7; color: #92400e; }
+    .badge-paid { background: #d1fae5; color: #065f46; }
+    .badge-partial { background: #dbeafe; color: #1e40af; }
+    
+    /* 空状态 */
+    .empty-state {
+      text-align: center;
+      padding: 60px 20px;
+      color: var(--text-muted);
+    }
+    
+    .empty-state .icon { font-size: 64px; margin-bottom: 16px; }
+    .empty-state h3 { font-size: 18px; margin-bottom: 8px; color: var(--text); }
+    .empty-state p { font-size: 14px; }
+    
+    /* 提醒列表 - 桌面端 */
+    .reminder-list-desktop {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+      gap: 16px;
+    }
+    
+    .reminder-card {
+      background: linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%);
+      border-radius: 12px;
+      padding: 20px;
+      border-left: 4px solid var(--warning);
+    }
+    
+    .reminder-card.urgent {
+      background: linear-gradient(135deg, #fef2f2 0%, #fee2e2 100%);
+      border-left-color: var(--danger);
+    }
+    
+    .reminder-card.expired {
+      background: linear-gradient(135deg, #fef2f2 0%, #fee2e2 100%);
+      border-left-color: #dc2626;
+      border-left-width: 4px;
+    }
+    
+    .reminder-card.expired h4 {
+      color: #dc2626;
+    }
+    
+    .reminder-card h4 {
+      font-size: 15px;
+      font-weight: 600;
+      margin-bottom: 6px;
+    }
+    
+    .reminder-card .meta {
+      font-size: 13px;
+      color: var(--text-muted);
+      margin-bottom: 12px;
+    }
+    
+    .reminder-card .amount {
+      font-size: 24px;
+      font-weight: 700;
+    }
+    
+    /* 统计表格 */
+    .stat-section {
+      margin-bottom: 32px;
+    }
+    
+    .stat-section h3 {
+      font-size: 16px;
+      font-weight: 600;
+      margin-bottom: 16px;
+      color: var(--text);
+    }
+    
+    .stat-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 14px 0;
+      border-bottom: 1px solid var(--border);
+    }
+    
+    .stat-row:last-child { border-bottom: none; }
+    .stat-row .label { font-size: 14px; }
+    .stat-row .value { font-weight: 600; font-size: 15px; }
+    
+    /* 列表项 - 设置页 */
+    .list-item {
+      display: flex;
+      align-items: center;
+      padding: 16px;
+      border-bottom: 1px solid var(--border);
+      transition: background 0.2s;
+    }
+    
+    .list-item:hover { background: var(--bg); }
+    .list-item:last-child { border-bottom: none; }
+    
+    .list-item .avatar {
+      width: 44px;
+      height: 44px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, var(--primary), #764ba2);
+      color: white;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 600;
+      font-size: 16px;
+      margin-right: 16px;
+    }
+    
+    .list-item .info { flex: 1; }
+    .list-item .info .title { font-weight: 600; font-size: 15px; }
+    .list-item .info .subtitle { font-size: 13px; color: var(--text-muted); margin-top: 2px; }
+    
+    /* 弹窗 - 桌面端 */
+    .modal-overlay {
+      position: fixed;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background: rgba(0,0,0,0.5);
+      z-index: 1000;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+      visibility: hidden;
+      transition: all 0.2s;
+    }
+    
+    .modal-overlay.active { opacity: 1; visibility: visible; }
+    
+    .modal {
+      background: var(--card);
+      border-radius: 16px;
+      width: 90%;
+      max-width: 500px;
+      max-height: 90vh;
+      overflow-y: auto;
+      box-shadow: var(--shadow-lg);
+      transform: scale(0.95);
+      transition: transform 0.2s;
+    }
+    
+    .modal-overlay.active .modal { transform: scale(1); }
+    
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 20px 24px;
+      border-bottom: 1px solid var(--border);
+    }
+    
+    .modal-header h2 { font-size: 18px; font-weight: 600; }
+    .modal-close {
+      background: var(--bg);
+      border: none;
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      font-size: 20px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    
+    .modal-body { padding: 24px; }
+    
+    .form-group { margin-bottom: 20px; }
+    .form-group label {
+      display: block;
+      margin-bottom: 8px;
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--text);
+    }
+    .form-group input,
+    .form-group select {
+      width: 100%;
+      padding: 12px 16px;
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      font-size: 15px;
+      background: var(--card);
+      transition: border-color 0.2s;
+    }
+    .form-group input:focus,
+    .form-group select:focus {
+      outline: none;
+      border-color: var(--primary);
+    }
+    
+    /* 两列布局 */
+    .form-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+    
+    .hidden { display: none !important; }
+    
+    /* ========== 移动端布局 ========== */
+    @media (max-width: 768px) {
+      .desktop-layout { display: none; }
+      
+      .mobile-layout {
+        display: block;
+        padding-bottom: 80px;
+      }
+      
+      .mobile-header {
+        background: linear-gradient(135deg, var(--primary) 0%, #764ba2 100%);
+        color: white;
+        padding: 16px 20px;
+        position: sticky;
+        top: 0;
+        z-index: 100;
+      }
+      
+      .mobile-header h1 { font-size: 20px; font-weight: 600; }
+      .mobile-header p { font-size: 12px; opacity: 0.9; margin-top: 2px; }
+      
+      .mobile-content { padding: 12px; }
+      
+      /* 移动端统计卡片 - 横向滚动 */
+      .stats-scroll {
+        display: flex;
+        gap: 12px;
+        overflow-x: auto;
+        padding-bottom: 8px;
+        margin-bottom: 16px;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: none;
+      }
+      .stats-scroll::-webkit-scrollbar { display: none; }
+      
+      .stat-card-mobile {
+        min-width: 140px;
+        background: var(--card);
+        border-radius: 16px;
+        padding: 16px;
+        box-shadow: var(--shadow);
+        flex-shrink: 0;
+      }
+      
+      .stat-card-mobile.total { border-left: 4px solid var(--primary); }
+      .stat-card-mobile.pending { border-left: 4px solid var(--warning); }
+      .stat-card-mobile.paid { border-left: 4px solid var(--success); }
+      
+      .stat-card-mobile h3 {
+        font-size: 12px;
+        color: var(--text-muted);
+        margin-bottom: 8px;
+        font-weight: 500;
+      }
+      
+      .stat-card-mobile .value {
+        font-size: 22px;
+        font-weight: 700;
+      }
+      
+      /* 移动端卡片 */
+      .card-mobile {
+        background: var(--card);
+        border-radius: 16px;
+        padding: 16px;
+        margin-bottom: 12px;
+        box-shadow: var(--shadow);
+      }
+      
+      .card-header-mobile {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 12px;
+        padding-bottom: 12px;
+        border-bottom: 1px solid var(--border);
+      }
+      
+      .card-title-mobile {
+        font-size: 16px;
+        font-weight: 600;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      
+      /* 移动端费用项 */
+      .expense-item {
+        background: var(--card);
+        border-radius: 12px;
+        padding: 14px;
+        margin-bottom: 10px;
+        box-shadow: var(--shadow);
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+      }
+      
+      .expense-info { flex: 1; }
+      .expense-info .name {
+        font-weight: 600;
+        font-size: 15px;
+        margin-bottom: 4px;
+      }
+      .expense-info .type {
+        font-size: 12px;
+        color: var(--text-muted);
+        background: var(--bg);
+        display: inline-block;
+        padding: 2px 8px;
+        border-radius: 4px;
+        margin-bottom: 4px;
+      }
+      .expense-info .date {
+        font-size: 12px;
+        color: var(--text-muted);
+      }
+      
+      .expense-amount {
+        text-align: right;
+      }
+      .expense-amount .money {
+        font-size: 20px;
+        font-weight: 700;
+      }
+      .expense-amount .status {
+        font-size: 11px;
+        padding: 3px 10px;
+        border-radius: 20px;
+        margin-top: 6px;
+        display: inline-block;
+      }
+      
+      /* 移动端底部导航 */
+      .bottom-nav {
+        position: fixed;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        background: var(--card);
+        display: flex;
+        justify-content: space-around;
+        padding: 8px 0;
+        box-shadow: 0 -2px 10px rgba(0,0,0,0.05);
+        z-index: 100;
+        border-top: 1px solid var(--border);
+      }
+      
+      .nav-item-mobile {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        padding: 6px;
+        cursor: pointer;
+        color: var(--text-muted);
+        font-size: 11px;
+        gap: 4px;
+        border: none;
+        background: none;
+      }
+      
+      .nav-item-mobile .icon { font-size: 20px; }
+      .nav-item-mobile.active { color: var(--primary); }
+      
+      /* 移动端悬浮按钮 */
+      .fab {
+        position: fixed;
+        bottom: 90px;
+        right: 20px;
+        width: 56px;
+        height: 56px;
+        border-radius: 50%;
+        background: var(--primary);
+        color: white;
+        border: none;
+        font-size: 24px;
+        box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+        cursor: pointer;
+        z-index: 90;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      
+      /* 移动端弹窗 - 底部滑出 */
+      .modal-overlay {
+        align-items: flex-end;
+      }
+      
+      .modal {
+        width: 100%;
+        max-width: 100%;
+        border-radius: 20px 20px 0 0;
+        transform: translateY(100%);
+      }
+      
+      .modal-overlay.active .modal { transform: translateY(0); }
+      
+      /* 移动端筛选 */
+      .filter-bar-mobile {
+        display: flex;
+        gap: 10px;
+        overflow-x: auto;
+        padding-bottom: 8px;
+        margin-bottom: 12px;
+        -webkit-overflow-scrolling: touch;
+      }
+      .filter-bar-mobile::-webkit-scrollbar { display: none; }
+      
+      .filter-btn {
+        padding: 8px 16px;
+        border: 1px solid var(--border);
+        background: var(--card);
+        border-radius: 20px;
+        font-size: 13px;
+        white-space: nowrap;
+        cursor: pointer;
+      }
+      .filter-btn.active {
+        background: var(--primary);
+        color: white;
+        border-color: var(--primary);
+      }
+      
+      /* 移动端提醒 */
+      .reminder-item {
+        background: linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%);
+        border-radius: 12px;
+        padding: 12px;
+        margin-bottom: 10px;
+        border-left: 4px solid var(--warning);
+      }
+      
+      .reminder-item.urgent {
+        background: linear-gradient(135deg, #fef2f2 0%, #fee2e2 100%);
+        border-left-color: var(--danger);
+      }
+      
+      .reminder-item.expired {
+        background: linear-gradient(135deg, #fef2f2 0%, #fee2e2 100%);
+        border-left-color: #dc2626;
+        border-left-width: 4px;
+      }
+      
+      .reminder-item.expired .title {
+        color: #dc2626;
+      }
+      
+      .reminder-item .title {
+        font-weight: 600;
+        font-size: 14px;
+        margin-bottom: 4px;
+      }
+      
+      .reminder-item .meta {
+        font-size: 12px;
+        color: var(--text-muted);
+      }
+      
+      .reminder-item .amount {
+        font-size: 18px;
+        font-weight: 700;
+        margin-top: 6px;
+      }
+      
+      /* 移动端操作按钮 */
+      .actions-mobile {
+        display: flex;
+        gap: 8px;
+        margin-top: 12px;
+      }
+      .actions-mobile .btn { flex: 1; padding: 10px; font-size: 13px; }
+    }
+    
+    /* 桌面端隐藏移动端元素 */
+    @media (min-width: 769px) {
+      .mobile-layout { display: none; }
+    }
+    
+    /* 小桌面屏幕优化 */
+    @media (max-width: 1200px) {
+      .sidebar:not(.collapsed) {
+        width: 180px;
+      }
+      .sidebar:not(.collapsed) + .main-content,
+      .sidebar:not(.collapsed) ~ .main-content {
+        margin-left: 180px;
+        width: calc(100vw - 180px);
+      }
+      .sidebar.collapsed + .main-content,
+      .sidebar.collapsed ~ .main-content {
+        margin-left: 60px;
+        width: calc(100vw - 60px);
+      }
+      .sidebar-header {
+        padding: 16px 12px;
+      }
+      .sidebar-header h1 {
+        font-size: 16px;
+      }
+      .nav-item {
+        padding: 10px 12px;
+        font-size: 13px;
+      }
+      .main-content {
+        padding: 16px;
+      }
+      .stats-grid-desktop {
+        grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+        gap: 12px;
+      }
+      .stat-card-desktop {
+        padding: 16px;
+      }
+      .data-table th,
+      .data-table td {
+        padding: 10px 12px;
+        font-size: 13px;
+      }
+      .card-header {
+        padding: 16px 20px;
+      }
+      .card-body {
+        padding: 16px 20px;
+      }
+    }
+    
+    /* 更小屏幕 */
+    @media (max-width: 1024px) {
+      .sidebar:not(.collapsed) {
+        width: 160px;
+      }
+      .sidebar:not(.collapsed) + .main-content,
+      .sidebar:not(.collapsed) ~ .main-content {
+        margin-left: 160px;
+        width: calc(100vw - 160px);
+      }
+      .main-content {
+        padding: 12px;
+      }
+      .stats-grid-desktop {
+        grid-template-columns: repeat(3, 1fr);
+        gap: 10px;
+      }
+      .stat-card-desktop {
+        padding: 12px;
+      }
+      .stat-card-desktop .icon {
+        width: 36px;
+        height: 36px;
+        font-size: 18px;
+      }
+      .stat-card-desktop .value {
+        font-size: 24px;
+      }
+      .data-table th,
+      .data-table td {
+        padding: 8px 10px;
+        font-size: 12px;
+      }
+    }
+    
+    /* 4K屏幕高DPI优化 - 处理Windows缩放 */
+    @media (min-width: 1920px) {
+      .main-content {
+        max-width: 1600px;
+        margin-left: 260px;
+        margin-right: auto;
+      }
+    }
+    
+    @media (min-width: 2560px) {
+      .sidebar {
+        width: 280px;
+      }
+      .main-content {
+        margin-left: 280px;
+        width: calc(100% - 280px);
+        max-width: 1800px;
+      }
+      .stats-grid-desktop {
+        grid-template-columns: repeat(3, 1fr);
+        gap: 32px;
+      }
+      .stat-card-desktop {
+        padding: 32px;
+      }
+      .stat-card-desktop .value {
+        font-size: 36px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- ========== 桌面端 ========== -->
+  <div class="desktop-layout">
+    <!-- 侧边栏 -->
+    <aside class="sidebar" id="sidebar">
+      <button class="sidebar-toggle" onclick="toggleSidebar()" title="折叠/展开菜单">◀</button>
+      <div class="sidebar-header">
+        <h1>💰 费用管理</h1>
+        <p>记录和管理紧急费用</p>
+      </div>
+      
+      <nav class="sidebar-nav">
+        <button class="nav-item active" data-page="dashboard" onclick="showPage('dashboard', this)">
+          <span class="icon">🏠</span>
+          <span>概览</span>
+        </button>
+        <button class="nav-item" data-page="incomes" onclick="showPage('incomes', this)">
+          <span class="icon">💵</span>
+          <span>收入管理</span>
+        </button>
+        <button class="nav-item" data-page="expenses" onclick="showPage('expenses', this)">
+          <span class="icon">📝</span>
+          <span>费用记录</span>
+        </button>
+        <button class="nav-item" data-page="statistics" onclick="showPage('statistics', this)">
+          <span class="icon">📊</span>
+          <span>统计分析</span>
+        </button>
+        <button class="nav-item" data-page="persons" onclick="showPage('persons', this)">
+          <span class="icon">👥</span>
+          <span>人员管理</span>
+        </button>
+        <button class="nav-item" data-page="types" onclick="showPage('types', this)">
+          <span class="icon">📂</span>
+          <span>费用类型</span>
+        </button>
+      </nav>
+      
+      <div class="sidebar-footer">
+        <button class="btn-add-desktop" onclick="openModal('expenseModal')">
+          <span>+</span>
+          <span>添加费用</span>
+        </button>
+        <button class="btn-add-desktop" onclick="openModal('changePasswordModal')" style="margin-top: 10px; background: #3b82f6;">
+          <span>🔐</span>
+          <span>修改密码</span>
+        </button>
+        <button class="btn-add-desktop" onclick="logout()" style="margin-top: 10px; background: #64748b;">
+          <span>🚪</span>
+          <span>退出登录</span>
+        </button>
+      </div>
+    </aside>
+    
+    <!-- 主内容 -->
+    <main class="main-content">
+      <!-- 概览页 -->
+      <div id="page-dashboard" class="page-content">
+        <div class="page-header">
+          <h2>📊 概览</h2>
+          <p>查看费用统计和待办提醒</p>
+        </div>
+        
+        <div class="stats-grid-desktop">
+          <div class="stat-card-desktop total">
+            <div class="icon">💰</div>
+            <h3>总费用</h3>
+            <div class="value" id="statTotalDesktop">¥0</div>
+          </div>
+          <div class="stat-card-desktop pending">
+            <div class="icon">⏰</div>
+            <h3>待支付</h3>
+            <div class="value" id="statPendingDesktop">¥0</div>
+          </div>
+          <div class="stat-card-desktop paid">
+            <div class="icon">✅</div>
+            <h3>已支付</h3>
+            <div class="value" id="statPaidDesktop">¥0</div>
+          </div>
+        </div>
+        
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">💳 资金状况</div>
+            <div class="filter-bar" style="margin-bottom: 0;">
+              <button class="filter-btn active" data-period="all" onclick="loadFinanceOverview('all', this)">总计</button>
+              <button class="filter-btn" data-period="today" onclick="loadFinanceOverview('today', this)">本日</button>
+              <button class="filter-btn" data-period="week" onclick="loadFinanceOverview('week', this)">本周</button>
+              <button class="filter-btn" data-period="two_weeks" onclick="loadFinanceOverview('two_weeks', this)">两周内</button>
+              <button class="filter-btn" data-period="month" onclick="loadFinanceOverview('month', this)">本月</button>
+            </div>
+          </div>
+          <div class="card-body" id="financeOverviewDesktop">
+            <div class="stat-row">
+              <span class="label">总收入</span>
+              <span class="value" style="color: var(--success);">¥0</span>
+            </div>
+            <div class="stat-row">
+              <span class="label">当前余额</span>
+              <span class="value">¥0</span>
+            </div>
+            <div class="stat-row">
+              <span class="label">待支付费用</span>
+              <span class="value" style="color: var(--warning);">¥0</span>
+            </div>
+            <div class="stat-row" style="background: var(--bg); padding: 16px; border-radius: 8px; margin-top: 12px;">
+              <span class="label" style="font-weight: 600;">资金状态</span>
+              <span class="value" style="color: var(--success); font-weight: 700;">充足</span>
+            </div>
+          </div>
+        </div>
+        
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">⏰ 即将到期提醒</div>
+          </div>
+          <div class="card-body">
+            <div id="remindersListDesktop" class="reminder-list-desktop"></div>
+          </div>
+        </div>
+        
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">📝 最近费用记录</div>
+            <button class="btn btn-outline btn-sm" onclick="showPage('expenses')">查看全部</button>
+          </div>
+          <div class="card-body">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>人员</th>
+                  <th>类型</th>
+                  <th>金额</th>
+                  <th>到期日</th>
+                  <th>状态</th>
+                </tr>
+              </thead>
+              <tbody id="recentExpensesDesktop"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+      
+      <!-- 收入管理页 -->
+      <div id="page-incomes" class="page-content hidden">
+        <div class="page-header">
+          <h2>💵 收入管理</h2>
+          <p>登记每日收入，管理资金余额</p>
+        </div>
+        
+        <div class="stats-grid-desktop">
+          <div class="stat-card-desktop" style="border-left: 4px solid var(--success);">
+            <div class="icon" style="background: #d1fae5;">💵</div>
+            <h3>总收入</h3>
+            <div class="value" id="totalIncomeDesktop">¥0</div>
+          </div>
+          <div class="stat-card-desktop" style="border-left: 4px solid var(--primary);">
+            <div class="icon" style="background: var(--primary-light);">💳</div>
+            <h3>当前余额</h3>
+            <div class="value" id="balanceDesktop">¥0</div>
+          </div>
+          <div class="stat-card-desktop" id="fundStatusCard">
+            <div class="icon" id="fundStatusIcon">✅</div>
+            <h3>资金状态</h3>
+            <div class="value" id="fundStatusText" style="font-size: 18px;">充足</div>
+          </div>
+        </div>
+        
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">➕ 登记收入</div>
+          </div>
+          <div class="card-body">
+            <form id="incomeFormDesktop" class="filter-bar">
+              <input type="text" id="incomeSourceDesktop" placeholder="收入来源" required style="flex: 2;">
+              <input type="number" id="incomeAmountDesktop" placeholder="金额" step="0.01" required style="flex: 1;">
+              <input type="date" id="incomeDateDesktop" required style="flex: 1;">
+              <input type="text" id="incomeDescDesktop" placeholder="备注（可选）" style="flex: 2;">
+              <button type="submit" class="btn btn-primary">添加</button>
+            </form>
+          </div>
+        </div>
+        
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">📋 收入记录</div>
+          </div>
+          <div class="card-body">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>收入来源</th>
+                  <th>金额</th>
+                  <th>日期</th>
+                  <th>备注</th>
+                  <th>操作</th>
+                </tr>
+              </thead>
+              <tbody id="incomesTableDesktop"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+      
+      <!-- 费用记录页 -->
+      <div id="page-expenses" class="page-content hidden">
+        <div class="page-header">
+          <h2>📝 费用记录</h2>
+          <p>管理和追踪所有费用</p>
+        </div>
+        
+        <div class="card">
+          <div class="card-header">
+            <div class="filter-bar">
+              <select id="filterStatusDesktop" onchange="loadExpensesDesktop()">
+                <option value="">所有状态</option>
+                <option value="pending">待支付</option>
+                <option value="partial">部分支付</option>
+                <option value="paid">已支付</option>
+              </select>
+              <select id="filterPersonDesktop" onchange="loadExpensesDesktop()">
+                <option value="">所有人员</option>
+              </select>
+              <select id="filterTypeDesktop" onchange="loadExpensesDesktop()">
+                <option value="">所有类型</option>
+              </select>
+              <input type="date" id="filterStartDateDesktop" onchange="loadExpensesDesktop()" placeholder="开始日期">
+              <input type="date" id="filterEndDateDesktop" onchange="loadExpensesDesktop()" placeholder="结束日期">
+              <button class="btn btn-outline btn-sm" onclick="exportData()">📥 导出CSV</button>
+            </div>
+          </div>
+          <div class="card-body">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>人员</th>
+                  <th>类型</th>
+                  <th>金额</th>
+                  <th>到期日</th>
+                  <th>描述</th>
+                  <th>状态</th>
+                  <th>操作</th>
+                </tr>
+              </thead>
+              <tbody id="expensesTableDesktop"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+      
+      <!-- 统计页 -->
+      <div id="page-statistics" class="page-content hidden">
+        <div class="page-header">
+          <h2>📊 统计分析</h2>
+          <p>查看费用汇总和分类统计</p>
+        </div>
+        
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">📈 费用汇总</div>
+            <button class="btn btn-outline btn-sm" onclick="exportData()">📥 导出CSV</button>
+          </div>
+          <div class="card-body" id="statisticsSummaryDesktop"></div>
+        </div>
+        
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">📂 按类型统计</div>
+            <div class="filter-bar" style="margin-bottom: 0;">
+              <button class="filter-btn active" data-filter="all" id="btnFilterTypeAll" onclick="setStatFilter('type', 'all', this)">全部</button>
+              <button class="filter-btn" data-filter="paid" id="btnFilterTypePaid" onclick="setStatFilter('type', 'paid', this)">已支付</button>
+              <button class="filter-btn" data-filter="pending" id="btnFilterTypePending" onclick="setStatFilter('type', 'pending', this)">未支付</button>
+            </div>
+          </div>
+          <div class="card-body" id="statisticsByTypeDesktop"></div>
+        </div>
+        
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">👥 按人员统计</div>
+            <div class="filter-bar" style="margin-bottom: 0;">
+              <button class="filter-btn active" data-filter="all" id="btnFilterPersonAll" onclick="setStatFilter('person', 'all', this)">全部</button>
+              <button class="filter-btn" data-filter="paid" id="btnFilterPersonPaid" onclick="setStatFilter('person', 'paid', this)">已支付</button>
+              <button class="filter-btn" data-filter="pending" id="btnFilterPersonPending" onclick="setStatFilter('person', 'pending', this)">未支付</button>
+            </div>
+          </div>
+          <div class="card-body" id="statisticsByPersonDesktop"></div>
+        </div>
+      </div>
+      
+      <!-- 人员管理页 -->
+      <div id="page-persons" class="page-content hidden">
+        <div class="page-header">
+          <h2>👥 人员管理</h2>
+          <p>管理费用上报人员</p>
+        </div>
+        
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">添加人员</div>
+          </div>
+          <div class="card-body">
+            <form id="personFormDesktop" class="filter-bar">
+              <input type="text" id="personNameDesktop" placeholder="姓名" required style="flex: 1;">
+              <input type="text" id="personPhoneDesktop" placeholder="电话（可选）" style="flex: 1;">
+              <button type="submit" class="btn btn-primary">添加</button>
+            </form>
+          </div>
+        </div>
+        
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">人员列表</div>
+          </div>
+          <div class="card-body" id="personsListDesktop"></div>
+        </div>
+      </div>
+      
+      <!-- 类型管理页 -->
+      <div id="page-types" class="page-content hidden">
+        <div class="page-header">
+          <h2>📂 费用类型</h2>
+          <p>管理费用分类</p>
+        </div>
+        
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">添加类型</div>
+          </div>
+          <div class="card-body">
+            <form id="typeFormDesktop" class="filter-bar">
+              <input type="text" id="typeNameDesktop" placeholder="类型名称" required style="flex: 1;">
+              <input type="text" id="typeDescDesktop" placeholder="描述（可选）" style="flex: 1;">
+              <button type="submit" class="btn btn-primary">添加</button>
+            </form>
+          </div>
+        </div>
+        
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">类型列表</div>
+          </div>
+          <div class="card-body" id="typesListDesktop"></div>
+        </div>
+      </div>
+    </main>
+  </div>
+  
+  <!-- ========== 移动端 ========== -->
+  <div class="mobile-layout">
+    <div class="mobile-header">
+      <h1>💰 费用管理</h1>
+      <p>记录和管理紧急费用支出</p>
+    </div>
+    
+    <div class="mobile-content">
+      <!-- 概览 -->
+      <div id="page-dashboard-mobile" class="page-mobile">
+        <div class="stats-scroll">
+          <div class="stat-card-mobile total">
+            <h3>总费用</h3>
+            <div class="value" id="statTotalMobile">¥0</div>
+          </div>
+          <div class="stat-card-mobile pending">
+            <h3>待支付</h3>
+            <div class="value" id="statPendingMobile">¥0</div>
+          </div>
+          <div class="stat-card-mobile paid">
+            <h3>已支付</h3>
+            <div class="value" id="statPaidMobile">¥0</div>
+          </div>
+        </div>
+        
+        <div class="card-mobile">
+          <div class="card-header-mobile">
+            <div class="card-title-mobile">💳 资金状况</div>
+            <button class="btn btn-sm btn-outline" onclick="showPageMobile('incomes', document.querySelectorAll('.nav-item-mobile')[2])">管理收入</button>
+          </div>
+          <div class="filter-bar-mobile" style="padding: 12px 16px 0;">
+            <button class="filter-btn active" data-period="all" onclick="loadFinanceOverviewMobile('all', this)">总计</button>
+            <button class="filter-btn" data-period="today" onclick="loadFinanceOverviewMobile('today', this)">本日</button>
+            <button class="filter-btn" data-period="week" onclick="loadFinanceOverviewMobile('week', this)">本周</button>
+            <button class="filter-btn" data-period="two_weeks" onclick="loadFinanceOverviewMobile('two_weeks', this)">两周</button>
+            <button class="filter-btn" data-period="month" onclick="loadFinanceOverviewMobile('month', this)">本月</button>
+          </div>
+          <div id="financeOverviewMobile" style="padding: 12px;">
+            <div class="stat-row">
+              <span class="label">总收入</span>
+              <span class="value" style="color: var(--success);">¥0</span>
+            </div>
+            <div class="stat-row">
+              <span class="label">当前余额</span>
+              <span class="value">¥0</span>
+            </div>
+            <div class="stat-row">
+              <span class="label">待支付</span>
+              <span class="value" style="color: var(--warning);">¥0</span>
+            </div>
+            <div class="stat-row" style="background: var(--bg); padding: 12px; border-radius: 8px; margin-top: 8px;">
+              <span class="label" style="font-weight: 600;">资金状态</span>
+              <span class="value" style="color: var(--success); font-weight: 700;">充足</span>
+            </div>
+          </div>
+        </div>
+        
+        <div class="card-mobile">
+          <div class="card-header-mobile">
+            <div class="card-title-mobile">⏰ 即将到期</div>
+            <span style="font-size: 12px; color: var(--text-muted);" id="reminderCountMobile"></span>
+          </div>
+          <div id="remindersListMobile"></div>
+        </div>
+        
+        <div class="card-mobile">
+          <div class="card-header-mobile">
+            <div class="card-title-mobile">📝 最近费用</div>
+            <button class="btn btn-sm btn-outline" onclick="showPageMobile('expenses', document.querySelectorAll('.nav-item-mobile')[1])">查看全部</button>
+          </div>
+          <div id="recentExpensesMobile"></div>
+        </div>
+      </div>
+      
+      <!-- 收入管理 -->
+      <div id="page-incomes-mobile" class="page-mobile hidden">
+        <div class="stats-scroll">
+          <div class="stat-card-mobile" style="border-left: 4px solid var(--success);">
+            <h3>总收入</h3>
+            <div class="value" id="totalIncomeMobile">¥0</div>
+          </div>
+          <div class="stat-card-mobile" style="border-left: 4px solid var(--primary);">
+            <h3>当前余额</h3>
+            <div class="value" id="balanceMobile">¥0</div>
+          </div>
+          <div class="stat-card-mobile" id="fundStatusCardMobile">
+            <h3>资金状态</h3>
+            <div class="value" id="fundStatusTextMobile" style="font-size: 16px;">充足</div>
+          </div>
+        </div>
+        
+        <div class="card-mobile">
+          <div class="card-title-mobile" style="padding: 16px 16px 0;">➕ 登记收入</div>
+          <form id="incomeFormMobile" style="padding: 16px;">
+            <div class="form-group">
+              <label>收入来源</label>
+              <input type="text" id="incomeSourceMobile" placeholder="如：项目回款、投资收益" required>
+            </div>
+            <div class="form-row">
+              <div class="form-group">
+                <label>金额</label>
+                <input type="number" id="incomeAmountMobile" step="0.01" placeholder="0.00" required>
+              </div>
+              <div class="form-group">
+                <label>日期</label>
+                <input type="date" id="incomeDateMobile" required>
+              </div>
+            </div>
+            <div class="form-group">
+              <label>备注</label>
+              <input type="text" id="incomeDescMobile" placeholder="可选">
+            </div>
+            <button type="submit" class="btn btn-primary btn-block">添加收入</button>
+          </form>
+        </div>
+        
+        <div class="card-mobile">
+          <div class="card-title-mobile" style="padding: 16px 16px 0;">📋 收入记录</div>
+          <div id="incomesListMobile" style="padding: 0 16px 16px;"></div>
+        </div>
+      </div>
+      
+      <!-- 费用记录 -->
+      <div id="page-expenses-mobile" class="page-mobile hidden">
+        <div class="filter-bar-mobile">
+          <button class="filter-btn active" data-filter="all" onclick="filterExpensesMobile('all', this)">全部</button>
+          <button class="filter-btn" data-filter="pending" onclick="filterExpensesMobile('pending', this)">待支付</button>
+          <button class="filter-btn" data-filter="partial" onclick="filterExpensesMobile('partial', this)">部分支付</button>
+          <button class="filter-btn" data-filter="paid" onclick="filterExpensesMobile('paid', this)">已支付</button>
+        </div>
+        
+        <div class="filter-bar-mobile">
+          <select id="filterPersonMobile" onchange="loadExpensesMobile()">
+            <option value="">所有人员</option>
+          </select>
+          <select id="filterTypeMobile" onchange="loadExpensesMobile()">
+            <option value="">所有类型</option>
+          </select>
+        </div>
+        
+        <div id="expensesListMobile"></div>
+      </div>
+      
+      <!-- 统计 -->
+      <div id="page-statistics-mobile" class="page-mobile hidden">
+        <div class="card-mobile">
+          <div class="card-header-mobile">
+            <div class="card-title-mobile">📊 费用汇总</div>
+            <button class="btn btn-sm btn-outline" onclick="exportData()">导出</button>
+          </div>
+          <div id="statisticsSummaryMobile"></div>
+        </div>
+        
+        <div class="card-mobile">
+          <div class="card-title-mobile" style="margin-bottom: 12px; padding: 16px 16px 0;">📂 按类型统计</div>
+          <div class="filter-bar-mobile" style="padding: 0 16px 12px;">
+            <button class="filter-btn active" data-filter="all" id="btnFilterTypeMobileAll" onclick="setStatFilterMobile('type', 'all', this)">全部</button>
+            <button class="filter-btn" data-filter="paid" id="btnFilterTypeMobilePaid" onclick="setStatFilterMobile('type', 'paid', this)">已支付</button>
+            <button class="filter-btn" data-filter="pending" id="btnFilterTypeMobilePending" onclick="setStatFilterMobile('type', 'pending', this)">未支付</button>
+          </div>
+          <div id="statisticsByTypeMobile" style="padding: 0 16px 16px;"></div>
+        </div>
+        
+        <div class="card-mobile">
+          <div class="card-title-mobile" style="margin-bottom: 12px; padding: 16px 16px 0;">👥 按人员统计</div>
+          <div class="filter-bar-mobile" style="padding: 0 16px 12px;">
+            <button class="filter-btn active" data-filter="all" id="btnFilterPersonMobileAll" onclick="setStatFilterMobile('person', 'all', this)">全部</button>
+            <button class="filter-btn" data-filter="paid" id="btnFilterPersonMobilePaid" onclick="setStatFilterMobile('person', 'paid', this)">已支付</button>
+            <button class="filter-btn" data-filter="pending" id="btnFilterPersonMobilePending" onclick="setStatFilterMobile('person', 'pending', this)">未支付</button>
+          </div>
+          <div id="statisticsByPersonMobile" style="padding: 0 16px 16px;"></div>
+        </div>
+      </div>
+      
+      <!-- 设置 -->
+      <div id="page-settings-mobile" class="page-mobile hidden">
+        <div class="card-mobile" onclick="openModal('personModal')" style="cursor: pointer;">
+          <div class="card-title-mobile">👥 人员管理</div>
+          <p style="font-size: 13px; color: var(--text-muted); margin-top: 4px;">添加、查看和管理人员信息</p>
+        </div>
+        
+        <div class="card-mobile" onclick="openModal('typeModal')" style="cursor: pointer;">
+          <div class="card-title-mobile">📂 费用类型</div>
+          <p style="font-size: 13px; color: var(--text-muted); margin-top: 4px;">管理费用分类</p>
+        </div>
+      </div>
+    </div>
+    
+    <button class="fab" onclick="openModal('expenseModal')">+</button>
+    
+    <div class="bottom-nav">
+      <button class="nav-item-mobile active" onclick="showPageMobile('dashboard', this)">
+        <span class="icon">🏠</span>
+        <span>概览</span>
+      </button>
+      <button class="nav-item-mobile" onclick="showPageMobile('expenses', this)">
+        <span class="icon">📝</span>
+        <span>费用</span>
+      </button>
+      <button class="nav-item-mobile" onclick="showPageMobile('incomes', this)">
+        <span class="icon">💵</span>
+        <span>收入</span>
+      </button>
+      <button class="nav-item-mobile" onclick="showPageMobile('statistics', this)">
+        <span class="icon">📊</span>
+        <span>统计</span>
+      </button>
+      <button class="nav-item-mobile" onclick="showPageMobile('settings', this)">
+        <span class="icon">⚙️</span>
+        <span>设置</span>
+      </button>
+    </div>
+  </div>
+  
+  <!-- ========== 共用弹窗 ========== -->
+  <div class="modal-overlay" id="expenseModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h2>添加费用</h2>
+        <button class="modal-close" onclick="closeModal('expenseModal')">×</button>
+      </div>
+      <div class="modal-body">
+        <form id="expenseForm">
+          <div class="form-group">
+            <label>人员 *</label>
+            <select id="expPerson" required>
+              <option value="">请选择人员</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>费用类型 *</label>
+            <select id="expType" required>
+              <option value="">请选择类型</option>
+            </select>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label>金额 (元) *</label>
+              <input type="number" id="expAmount" step="0.01" placeholder="0.00" required>
+            </div>
+            <div class="form-group">
+              <label>到期日 *</label>
+              <input type="date" id="expDueDate" required>
+            </div>
+          </div>
+          <div class="form-group">
+            <label>描述</label>
+            <input type="text" id="expDesc" placeholder="可选，填写费用详细说明">
+          </div>
+          <button type="submit" class="btn btn-primary" style="width: 100%;">确认添加</button>
+        </form>
+      </div>
+    </div>
+  </div>
+  
+  <!-- 编辑费用模态框 -->
+  <div class="modal-overlay" id="editExpenseModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h3>✏️ 编辑费用</h3>
+        <button class="modal-close" onclick="document.getElementById('editExpenseModal').classList.remove('active')">&times;</button>
+      </div>
+      <div class="modal-body">
+        <form id="editExpenseForm">
+          <input type="hidden" id="editExpenseId">
+          <div class="form-group">
+            <label>人员 *</label>
+            <select id="editExpensePerson" required>
+              <option value="">请选择人员</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>费用类型 *</label>
+            <select id="editExpenseType" required>
+              <option value="">请选择类型</option>
+            </select>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label>金额 (元) *</label>
+              <input type="number" id="editExpenseAmount" step="0.01" placeholder="0.00" required>
+            </div>
+            <div class="form-group">
+              <label>到期日 *</label>
+              <input type="date" id="editExpenseDate" required>
+            </div>
+          </div>
+          <div class="form-group">
+            <label>状态 *</label>
+            <select id="editExpenseStatus" required>
+              <option value="pending">待支付</option>
+              <option value="paid">已支付</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>描述</label>
+            <input type="text" id="editExpenseDesc" placeholder="可选，填写费用详细说明">
+          </div>
+          <button type="submit" class="btn btn-primary" style="width: 100%;">保存修改</button>
+        </form>
+      </div>
+    </div>
+  </div>
+  
+  <div class="modal-overlay" id="personModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h2>人员管理</h2>
+        <button class="modal-close" onclick="closeModal('personModal')">×</button>
+      </div>
+      <div class="modal-body">
+        <form id="personForm" style="margin-bottom: 20px;">
+          <div class="form-row">
+            <div class="form-group">
+              <label>姓名 *</label>
+              <input type="text" id="personName" placeholder="输入姓名" required>
+            </div>
+            <div class="form-group">
+              <label>电话</label>
+              <input type="text" id="personPhone" placeholder="可选">
+            </div>
+          </div>
+          <button type="submit" class="btn btn-primary">添加人员</button>
+        </form>
+        <div id="personsListModal"></div>
+      </div>
+    </div>
+  </div>
+  
+  <div class="modal-overlay" id="typeModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h2>费用类型</h2>
+        <button class="modal-close" onclick="closeModal('typeModal')">×</button>
+      </div>
+      <div class="modal-body">
+        <form id="typeForm" style="margin-bottom: 20px;">
+          <div class="form-group">
+            <label>类型名称 *</label>
+            <input type="text" id="typeName" placeholder="输入类型名称" required>
+          </div>
+          <div class="form-group">
+            <label>描述</label>
+            <input type="text" id="typeDesc" placeholder="可选">
+          </div>
+          <button type="submit" class="btn btn-primary">添加类型</button>
+        </form>
+        <div id="typesListModal"></div>
+      </div>
+    </div>
+  </div>
+  
+  <!-- 编辑收入模态框 -->
+  <div class="modal-overlay" id="editIncomeModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h3>✏️ 编辑收入</h3>
+        <button class="modal-close" onclick="document.getElementById('editIncomeModal').classList.remove('active')">&times;</button>
+      </div>
+      <div class="modal-body">
+        <form id="editIncomeForm">
+          <input type="hidden" id="editIncomeId">
+          <div class="form-group">
+            <label>收入来源 *</label>
+            <input type="text" id="editIncomeSource" placeholder="如：工资、奖金、报销" required>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label>金额 (元) *</label>
+              <input type="number" id="editIncomeAmount" step="0.01" placeholder="0.00" required>
+            </div>
+            <div class="form-group">
+              <label>日期 *</label>
+              <input type="date" id="editIncomeDate" required>
+            </div>
+          </div>
+          <div class="form-group">
+            <label>描述</label>
+            <input type="text" id="editIncomeDesc" placeholder="可选，填写收入详细说明">
+          </div>
+          <button type="submit" class="btn btn-primary" style="width: 100%;">保存修改</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- 支付弹窗 -->
+  <div class="modal-overlay" id="paymentModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h3>💳 支付费用</h3>
+        <button class="modal-close" onclick="closeModal('paymentModal')">&times;</button>
+      </div>
+      <div class="modal-body">
+        <form id="paymentForm">
+          <input type="hidden" id="paymentExpenseId">
+          <div class="form-group">
+            <label>本次支付金额 (元) *</label>
+            <input type="number" id="paymentAmount" step="0.01" placeholder="0.00" required>
+            <small style="color: var(--text-muted);">剩余应付: ¥<span id="remainingAmount">0</span></small>
+          </div>
+          <div class="form-group">
+            <label>备注（可选）</label>
+            <input type="text" id="paymentNote" placeholder="如：现金、银行转账、微信">
+          </div>
+          <button type="submit" class="btn btn-primary" style="width: 100%;">确认支付</button>
+        </form>
+      </div>
+    </div>
+  </div>
+  
+  <!-- 支付历史弹窗 -->
+  <div class="modal-overlay" id="paymentHistoryModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h3>📋 支付记录</h3>
+        <button class="modal-close" onclick="closeModal('paymentHistoryModal')">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div id="paymentHistoryList"></div>
+      </div>
+    </div>
+  </div>
+  
+  <!-- 统计明细弹窗 -->
+  <div class="modal-overlay" id="statDetailModal">
+    <div class="modal" style="max-width: 800px; max-height: 80vh;">
+      <div class="modal-header">
+        <h3 id="statDetailTitle">📊 明细</h3>
+        <button class="modal-close" onclick="closeModal('statDetailModal')">&times;</button>
+      </div>
+      <div class="modal-body" style="max-height: 60vh; overflow-y: auto;">
+        <div id="statDetailSummary" style="margin-bottom: 16px; padding: 12px; background: var(--bg); border-radius: 8px;"></div>
+        <div class="table-container">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>人员</th>
+                <th>类型</th>
+                <th>金额</th>
+                <th>待付</th>
+                <th>到期日</th>
+                <th>状态</th>
+              </tr>
+            </thead>
+            <tbody id="statDetailTable"></tbody>
+          </table>
+        </div>
+        <div id="statDetailEmpty" class="empty-state" style="display: none; padding: 40px;">
+          <div class="icon">📝</div>
+          <p>暂无数据</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 修改密码弹窗 -->
+  <div class="modal-overlay" id="changePasswordModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h3>🔐 修改密码</h3>
+        <button class="modal-close" onclick="closeModal('changePasswordModal')">&times;</button>
+      </div>
+      <div class="modal-body">
+        <form id="changePasswordForm">
+          <div class="form-group">
+            <label>原密码 *</label>
+            <input type="password" id="oldPassword" placeholder="请输入原密码" required>
+          </div>
+          <div class="form-group">
+            <label>新密码 *</label>
+            <input type="password" id="newPassword" placeholder="请输入新密码（至少6位）" required minlength="6">
+          </div>
+          <div class="form-group">
+            <label>确认新密码 *</label>
+            <input type="password" id="confirmPassword" placeholder="请再次输入新密码" required minlength="6">
+          </div>
+          <button type="submit" class="btn btn-primary" style="width: 100%;">确认修改</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const API = '';
+    let persons = [];
+    let types = [];
+    let currentFilterMobile = 'all';
+    let currentStatFilter = { type: 'all', person: 'all' };
+    let currentStatFilterMobile = { type: 'all', person: 'all' };
+    
+    // 获取登录 token
+    function getToken() {
+      return localStorage.getItem('expense_token');
+    }
+    
+    // 带认证的请求封装
+    async function apiRequest(url, options = {}) {
+      const token = getToken();
+      if (!token) {
+        window.location.href = '/login.html';
+        return;
+      }
+      
+      const headers = {
+        'Authorization': `Bearer ${token}`,
+        ...options.headers
+      };
+      
+      if (options.body && typeof options.body === 'object' && !(options.body instanceof FormData)) {
+        headers['Content-Type'] = 'application/json';
+        options.body = JSON.stringify(options.body);
+      }
+      
+      const res = await fetch(url, { ...options, headers });
+      
+      if (res.status === 401) {
+        localStorage.removeItem('expense_token');
+        window.location.href = '/login.html';
+        return;
+      }
+      
+      return res;
+    }
+    
+    // 检查登录状态
+    async function checkAuth() {
+      const token = getToken();
+      if (!token) {
+        window.location.href = '/login.html';
+        return false;
+      }
+      
+      try {
+        const res = await apiRequest(`${API}/api/me`, {
+          headers: { 'Authorization': `Bearer ${token}` }
+        });
+        if (!res.ok) throw new Error('未登录');
+        return true;
+      } catch (err) {
+        localStorage.removeItem('expense_token');
+        window.location.href = '/login.html';
+        return false;
+      }
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      checkAuth().then(authed => {
+        if (authed) {
+          init();
+          document.getElementById('expDueDate').value = new Date().toISOString().split('T')[0];
+          
+          // 恢复侧边栏状态
+          if (localStorage.getItem('sidebarCollapsed') === 'true') {
+            document.getElementById('sidebar').classList.add('collapsed');
+            document.querySelector('.sidebar-toggle').textContent = '▶';
+          }
+        }
+      });
+    });
+    
+    // 切换侧边栏折叠
+    function toggleSidebar() {
+      const sidebar = document.getElementById('sidebar');
+      const toggle = document.querySelector('.sidebar-toggle');
+      sidebar.classList.toggle('collapsed');
+      
+      if (sidebar.classList.contains('collapsed')) {
+        toggle.textContent = '▶';
+        localStorage.setItem('sidebarCollapsed', 'true');
+      } else {
+        toggle.textContent = '◀';
+        localStorage.setItem('sidebarCollapsed', 'false');
+      }
+    }
+
+    async function init() {
+      // 先加载人员/类型（下拉框需要）
+      await Promise.all([loadPersons(), loadTypes()]);
+      
+      // 优先加载概览数据（用户最先看到）
+      await loadDashboard();
+      
+      // 延迟加载其他页面数据
+      setTimeout(() => {
+        loadExpenses();
+        document.getElementById('incomeDateDesktop').value = new Date().toISOString().split('T')[0];
+        document.getElementById('incomeDateMobile').value = new Date().toISOString().split('T')[0];
+      }, 100);
+    }
+
+    // ========== 桌面端 ==========
+    function showPage(page, element) {
+      document.querySelectorAll('.page-content').forEach(el => el.classList.add('hidden'));
+      document.getElementById(`page-${page}`).classList.remove('hidden');
+      
+      document.querySelectorAll('.sidebar .nav-item').forEach(el => el.classList.remove('active'));
+      if (element) element.classList.add('active');
+      
+      if (page === 'statistics') loadStatistics();
+      if (page === 'persons') loadPersonsListDesktop();
+      if (page === 'types') loadTypesListDesktop();
+      if (page === 'incomes') loadIncomesDesktop();
+    }
+
+    
+    function updateDashboardStats(stats, reminders) {
+      // 桌面端
+      document.getElementById('statTotalDesktop').textContent = '¥' + (stats.total.total_amount || 0).toFixed(0);
+      document.getElementById('statPendingDesktop').textContent = '¥' + (stats.total.pending_amount || 0).toFixed(0);
+      document.getElementById('statPaidDesktop').textContent = '¥' + (stats.total.paid_amount || 0).toFixed(0);
+
+      document.getElementById('remindersListDesktop').innerHTML = reminders.length ? reminders.map(r => {
+        const totalAmount = parseFloat(r.amount);
+        const paidAmount = parseFloat(r.paid_amount || 0);
+        const remainingAmount = totalAmount - paidAmount;
+        const isPartiallyPaid = paidAmount > 0 && paidAmount < totalAmount;
+        
+        return `
+        <div class="reminder-card ${r.days_left <= 1 ? 'urgent' : ''}">
+          <h4>${r.person_name} · ${r.type_name}</h4>
+          <div class="meta">${r.due_date} · ${Math.floor(r.days_left)}天后到期</div>
+          <div class="amount">
+            ¥${remainingAmount.toFixed(2)}
+            ${isPartiallyPaid ? `<small style="font-size: 12px; color: var(--text-muted); display: block;">(剩余待付 / 总额 ¥${totalAmount.toFixed(2)})</small>` : ''}
+          </div>
+        </div>
+      `}).join('') : '<p style="color: var(--text-muted);">未来7天内没有即将到期的费用 ✓</p>';
+
+      // 移动端
+      document.getElementById('statTotalMobile').textContent = '¥' + (stats.total.total_amount || 0).toFixed(0);
+      document.getElementById('statPendingMobile').textContent = '¥' + (stats.total.pending_amount || 0).toFixed(0);
+      document.getElementById('statPaidMobile').textContent = '¥' + (stats.total.paid_amount || 0).toFixed(0);
+
+      document.getElementById('reminderCountMobile').textContent = reminders.length + ' 条';
+      document.getElementById('remindersListMobile').innerHTML = reminders.length ? reminders.map(r => {
+        const totalAmount = parseFloat(r.amount);
+        const paidAmount = parseFloat(r.paid_amount || 0);
+        const remainingAmount = totalAmount - paidAmount;
+        const isPartiallyPaid = paidAmount > 0 && paidAmount < totalAmount;
+        
+        return `
+        <div class="reminder-item ${r.days_left <= 1 ? 'urgent' : ''}">
+          <div class="title">${r.person_name} · ${r.type_name}</div>
+          <div class="meta">${r.due_date} · ${Math.floor(r.days_left)}天后到期</div>
+          <div class="amount">
+            ¥${remainingAmount.toFixed(2)}
+            ${isPartiallyPaid ? `<small style="font-size: 11px; color: var(--text-muted); display: block;">(剩余待付 / 总额 ¥${totalAmount.toFixed(2)})</small>` : ''}
+          </div>
+        </div>
+      `}).join('') : '<div class="empty-state"><p>未来7天内没有即将到期的费用 ✓</p></div>';
+    }
+
+    async function loadDashboard() {
+      // 先加载关键数据（统计和提醒）
+      const [stats, reminders] = await Promise.all([
+        apiRequest(`${API}/api/statistics`).then(r => r.json()),
+        apiRequest(`${API}/api/reminders?days=7`).then(r => r.json())
+      ]);
+      
+      // 显示概览统计数据
+      updateDashboardStats(stats, reminders);
+      
+      // 延迟加载最近费用记录
+      const recentRes = await apiRequest(`${API}/api/expenses?limit=10`);
+      const recent = await recentRes.json();
+
+      // 桌面端
+      document.getElementById('statTotalDesktop').textContent = '¥' + (stats.total.total_amount || 0).toFixed(0);
+      document.getElementById('statPendingDesktop').textContent = '¥' + (stats.total.pending_amount || 0).toFixed(0);
+      document.getElementById('statPaidDesktop').textContent = '¥' + (stats.total.paid_amount || 0).toFixed(0);
+
+      // 桌面端即将到期提醒
+      document.getElementById('remindersListDesktop').innerHTML = reminders.length ? reminders.map(r => {
+        const totalAmount = parseFloat(r.amount);
+        const paidAmount = parseFloat(r.paid_amount || 0);
+        const remainingAmount = totalAmount - paidAmount;
+        const isPartiallyPaid = paidAmount > 0 && paidAmount < totalAmount;
+        
+        return `
+        <div class="reminder-card ${r.days_left <= 1 ? 'urgent' : ''} ${r.days_left < 0 ? 'expired' : ''}">
+          <h4>${r.person_name} · ${r.type_name}</h4>
+          <div class="meta">${r.due_date} · ${r.days_left < 0 ? '已过期' + Math.abs(Math.floor(r.days_left)) + '天' : Math.floor(r.days_left) + '天后到期'}</div>
+          <div class="amount">
+            ¥${remainingAmount.toFixed(2)}
+            ${isPartiallyPaid ? `<small style="font-size: 12px; color: var(--text-muted); display: block;">(部分已付 ¥${paidAmount.toFixed(2)} / 总额 ¥${totalAmount.toFixed(2)})</small>` : ''}
+          </div>
+        </div>
+      `}).join('') : '<p style="color: var(--text-muted);">没有即将到期或已过期的未付费用 ✓</p>';
+
+      document.getElementById('recentExpensesDesktop').innerHTML = recent.slice(0, 10).map(e => {
+        const paidAmount = parseFloat(e.paid_amount || 0);
+        const totalAmount = parseFloat(e.amount);
+        const isFullyPaid = paidAmount >= totalAmount;
+        const isPartiallyPaid = paidAmount > 0 && !isFullyPaid;
+        
+        let statusClass = 'badge-pending';
+        let statusText = '待支付';
+        if (isFullyPaid) {
+          statusClass = 'badge-paid';
+          statusText = '已支付';
+        } else if (isPartiallyPaid) {
+          statusClass = 'badge-partial';
+          statusText = '部分支付';
+        }
+        
+        return `
+        <tr>
+          <td>${e.person_name}</td>
+          <td>${e.type_name}</td>
+          <td>¥${e.amount}</td>
+          <td>${e.due_date}</td>
+          <td><span class="badge ${statusClass}">${statusText}</span></td>
+        </tr>
+      `}).join('');
+
+      // 移动端
+      document.getElementById('statTotalMobile').textContent = '¥' + (stats.total.total_amount || 0).toFixed(0);
+      document.getElementById('statPendingMobile').textContent = '¥' + (stats.total.pending_amount || 0).toFixed(0);
+      document.getElementById('statPaidMobile').textContent = '¥' + (stats.total.paid_amount || 0).toFixed(0);
+
+      document.getElementById('reminderCountMobile').textContent = reminders.length + ' 条';
+      // 移动端即将到期提醒
+      document.getElementById('remindersListMobile').innerHTML = reminders.length ? reminders.map(r => {
+        const totalAmount = parseFloat(r.amount);
+        const paidAmount = parseFloat(r.paid_amount || 0);
+        const remainingAmount = totalAmount - paidAmount;
+        const isPartiallyPaid = paidAmount > 0 && paidAmount < totalAmount;
+        
+        return `
+        <div class="reminder-item ${r.days_left <= 1 ? 'urgent' : ''} ${r.days_left < 0 ? 'expired' : ''}">
+          <div class="title">${r.person_name} · ${r.type_name}</div>
+          <div class="meta">${r.due_date} · ${r.days_left < 0 ? '已过期' + Math.abs(Math.floor(r.days_left)) + '天' : Math.floor(r.days_left) + '天后到期'}</div>
+          <div class="amount">
+            ¥${remainingAmount.toFixed(2)}
+            ${isPartiallyPaid ? `<small style="font-size: 11px; color: var(--text-muted); display: block;">(部分已付 ¥${paidAmount.toFixed(2)} / 总额 ¥${totalAmount.toFixed(2)})</small>` : ''}
+          </div>
+        </div>
+      `}).join('') : '<div class="empty-state"><p>没有即将到期或已过期的未付费用 ✓</p></div>';
+
+      document.getElementById('recentExpensesMobile').innerHTML = recent.slice(0, 5).map(e => renderExpenseItemMobile(e)).join('');
+
+      // 加载资金状况
+      await loadFinanceOverview('all');
+    }
+
+    async function loadFinanceOverview(period, element) {
+      if (element) {
+        const container = element.closest('.filter-bar');
+        if (container) {
+          container.querySelectorAll('.filter-btn').forEach(btn => btn.classList.remove('active'));
+          element.classList.add('active');
+        }
+      }
+      
+      const params = new URLSearchParams();
+      if (period) params.append('period', period);
+      
+      const res = await apiRequest(`${API}/api/finance-overview?${params}`);
+      const finance = await res.json();
+
+      // 桌面端
+      document.getElementById('financeOverviewDesktop').innerHTML = `
+        <div class="stat-row">
+          <span class="label">总收入</span>
+          <span class="value" style="color: var(--success);">¥${finance.total_income.toFixed(2)}</span>
+        </div>
+        <div class="stat-row">
+          <span class="label">当前余额</span>
+          <span class="value" style="font-weight: 700;">¥${finance.balance.toFixed(2)}</span>
+        </div>
+        <div class="stat-row">
+          <span class="label">待支付费用</span>
+          <span class="value" style="color: var(--warning);">¥${finance.total_pending.toFixed(2)}</span>
+        </div>
+        <div class="stat-row" style="background: ${finance.is_enough ? '#d1fae5' : '#fee2e2'}; padding: 16px; border-radius: 8px; margin-top: 12px;">
+          <span class="label" style="font-weight: 600;">资金状态</span>
+          <span class="value" style="color: ${finance.is_enough ? 'var(--success)' : 'var(--danger)'}; font-weight: 700;">
+            ${finance.is_enough ? '✅ 充足' : `❌ 不足 (缺 ¥${finance.shortfall.toFixed(2)})`}
+          </span>
+        </div>
+      `;
+
+      // 移动端概览
+      const financeMobile = document.getElementById('financeOverviewMobile');
+      if (financeMobile) {
+        financeMobile.innerHTML = `
+          <div class="stat-row">
+            <span class="label">总收入</span>
+            <span class="value" style="color: var(--success);">¥${finance.total_income.toFixed(0)}</span>
+          </div>
+          <div class="stat-row">
+            <span class="label">当前余额</span>
+            <span class="value" style="font-weight: 700;">¥${finance.balance.toFixed(0)}</span>
+          </div>
+          <div class="stat-row">
+            <span class="label">待支付</span>
+            <span class="value" style="color: var(--warning);">¥${finance.total_pending.toFixed(0)}</span>
+          </div>
+          <div class="stat-row" style="background: ${finance.is_enough ? '#d1fae5' : '#fee2e2'}; padding: 12px; border-radius: 8px; margin-top: 8px;">
+            <span class="label" style="font-weight: 600;">资金状态</span>
+            <span class="value" style="color: ${finance.is_enough ? 'var(--success)' : 'var(--danger)'}; font-weight: 700;">
+              ${finance.is_enough ? '充足' : `缺 ¥${finance.shortfall.toFixed(0)}`}
+            </span>
+          </div>
+        `;
+      }
+
+      // 收入页面统计
+      const totalIncomeDesktop = document.getElementById('totalIncomeDesktop');
+      if (totalIncomeDesktop) totalIncomeDesktop.textContent = '¥' + finance.total_income.toFixed(0);
+      
+      const balanceDesktop = document.getElementById('balanceDesktop');
+      if (balanceDesktop) balanceDesktop.textContent = '¥' + finance.balance.toFixed(0);
+      
+      const fundStatusCard = document.getElementById('fundStatusCard');
+      if (fundStatusCard) {
+        fundStatusCard.style.borderLeft = `4px solid ${finance.is_enough ? 'var(--success)' : 'var(--danger)'}`;
+      }
+      
+      const fundStatusIcon = document.getElementById('fundStatusIcon');
+      if (fundStatusIcon) {
+        fundStatusIcon.style.background = finance.is_enough ? '#d1fae5' : '#fee2e2';
+        fundStatusIcon.textContent = finance.is_enough ? '✅' : '⚠️';
+      }
+      
+      const fundStatusText = document.getElementById('fundStatusText');
+      if (fundStatusText) {
+        fundStatusText.textContent = finance.is_enough ? '充足' : `缺 ¥${finance.shortfall.toFixed(0)}`;
+        fundStatusText.style.color = finance.is_enough ? 'var(--success)' : 'var(--danger)';
+      }
+
+      // 移动端收入页面
+      const totalIncomeMobile = document.getElementById('totalIncomeMobile');
+      if (totalIncomeMobile) totalIncomeMobile.textContent = '¥' + finance.total_income.toFixed(0);
+      
+      const balanceMobile = document.getElementById('balanceMobile');
+      if (balanceMobile) balanceMobile.textContent = '¥' + finance.balance.toFixed(0);
+      
+      const fundStatusCardMobile = document.getElementById('fundStatusCardMobile');
+      if (fundStatusCardMobile) {
+        fundStatusCardMobile.style.borderLeft = `4px solid ${finance.is_enough ? 'var(--success)' : 'var(--danger)'}`;
+      }
+      
+      const fundStatusTextMobile = document.getElementById('fundStatusTextMobile');
+      if (fundStatusTextMobile) {
+        fundStatusTextMobile.textContent = finance.is_enough ? '充足' : `缺 ¥${finance.shortfall.toFixed(0)}`;
+        fundStatusTextMobile.style.color = finance.is_enough ? 'var(--success)' : 'var(--danger)';
+      }
+    }
+    
+    async function loadFinanceOverviewMobile(period, element) {
+      if (element) {
+        const container = element.closest('.filter-bar-mobile');
+        if (container) {
+          container.querySelectorAll('.filter-btn').forEach(btn => btn.classList.remove('active'));
+          element.classList.add('active');
+        }
+      }
+      
+      const params = new URLSearchParams();
+      if (period) params.append('period', period);
+      
+      const res = await apiRequest(`${API}/api/finance-overview?${params}`);
+      const finance = await res.json();
+      
+      const financeMobile = document.getElementById('financeOverviewMobile');
+      if (financeMobile) {
+        financeMobile.innerHTML = `
+          <div class="stat-row">
+            <span class="label">总收入</span>
+            <span class="value" style="color: var(--success);">¥${finance.total_income.toFixed(0)}</span>
+          </div>
+          <div class="stat-row">
+            <span class="label">当前余额</span>
+            <span class="value" style="font-weight: 700;">¥${finance.balance.toFixed(0)}</span>
+          </div>
+          <div class="stat-row">
+            <span class="label">待支付</span>
+            <span class="value" style="color: var(--warning);">¥${finance.total_pending.toFixed(0)}</span>
+          </div>
+          <div class="stat-row" style="background: ${finance.is_enough ? '#d1fae5' : '#fee2e2'}; padding: 12px; border-radius: 8px; margin-top: 8px;">
+            <span class="label" style="font-weight: 600;">资金状态</span>
+            <span class="value" style="color: ${finance.is_enough ? 'var(--success)' : 'var(--danger)'}; font-weight: 700;">
+              ${finance.is_enough ? '充足' : `缺 ¥${finance.shortfall.toFixed(0)}`}
+            </span>
+          </div>
+        `;
+      }
+    }
+
+    async function loadExpensesDesktop() {
+      const params = new URLSearchParams();
+      const status = document.getElementById('filterStatusDesktop').value;
+      const personId = document.getElementById('filterPersonDesktop').value;
+      const typeId = document.getElementById('filterTypeDesktop').value;
+      const startDate = document.getElementById('filterStartDateDesktop').value;
+      const endDate = document.getElementById('filterEndDateDesktop').value;
+
+      if (status) params.append('status', status);
+      if (personId) params.append('person_id', personId);
+      if (typeId) params.append('type_id', typeId);
+      if (startDate) params.append('start_date', startDate);
+      if (endDate) params.append('end_date', endDate);
+
+      const res = await apiRequest(`${API}/api/expenses?${params}`);
+      const expenses = await res.json();
+
+      // 计算金额合计
+      const totalAmount = expenses.reduce((sum, e) => sum + parseFloat(e.amount), 0);
+      const paidAmount = expenses.reduce((sum, e) => sum + parseFloat(e.paid_amount || 0), 0);
+      const pendingAmount = totalAmount - paidAmount;
+
+      const tableHtml = expenses.map(e => {
+        const paidAmt = parseFloat(e.paid_amount || 0);
+        const totalAmt = parseFloat(e.amount);
+        const pendingAmt = totalAmt - paidAmt;
+        const isFullyPaid = paidAmt >= totalAmt;
+        const isPartiallyPaid = paidAmt > 0 && !isFullyPaid;
+        
+        let statusClass = 'badge-pending';
+        let statusText = '待支付';
+        if (isFullyPaid) {
+          statusClass = 'badge-paid';
+          statusText = '已支付';
+        } else if (isPartiallyPaid) {
+          statusClass = 'badge-partial';
+          statusText = '部分支付';
+        }
+        
+        return `
+        <tr>
+          <td>${e.id}</td>
+          <td>${e.person_name}</td>
+          <td>${e.type_name}</td>
+          <td>¥${e.amount}</td>
+          <td>${e.due_date}</td>
+          <td>${e.description || '-'}</td>
+          <td><span class="badge ${statusClass}">${statusText}</span></td>
+          <td>
+            ${!isFullyPaid ? `<button class="btn btn-sm btn-success" onclick="openPaymentModal(${e.id}, ${pendingAmt.toFixed(2)})">支付</button>` : ''}
+            <button class="btn btn-sm btn-primary" onclick="viewPayments(${e.id})">记录</button>
+            <button class="btn btn-sm btn-outline" onclick="editExpense(${e.id}, ${e.person_id}, ${e.type_id}, ${e.amount}, '${e.due_date}', '${e.description || ''}', '${e.status}')">编辑</button>
+            <button class="btn btn-sm btn-outline" onclick="deleteExpense(${e.id})">删除</button>
+          </td>
+        </tr>
+      `}).join('');
+
+      // 添加合计行
+      const summaryHtml = `
+        <tr style="background: #f8fafc; font-weight: 600;">
+          <td colspan="3" style="text-align: right;">合计：</td>
+          <td style="color: #1e40af;">¥${totalAmount.toFixed(2)}</td>
+          <td colspan="4">
+            <span style="color: #10b981; margin-right: 16px;">已支付: ¥${paidAmount.toFixed(2)}</span>
+            <span style="color: #ef4444;">待支付: ¥${pendingAmount.toFixed(2)}</span>
+          </td>
+        </tr>
+      `;
+
+      document.getElementById('expensesTableDesktop').innerHTML = tableHtml + summaryHtml;
+    }
+
+    // ========== 移动端 ==========
+    function showPageMobile(page, element) {
+      document.querySelectorAll('.page-mobile').forEach(el => el.classList.add('hidden'));
+      document.getElementById(`page-${page}-mobile`).classList.remove('hidden');
+      
+      document.querySelectorAll('.nav-item-mobile').forEach(el => el.classList.remove('active'));
+      if (element) element.classList.add('active');
+      
+      if (page === 'statistics') loadStatisticsMobile();
+      if (page === 'incomes') loadIncomesMobile();
+    }
+
+    function renderExpenseItemMobile(e) {
+      const paidAmount = parseFloat(e.paid_amount || 0);
+      const totalAmount = parseFloat(e.amount);
+      const pendingAmount = totalAmount - paidAmount;
+      const isFullyPaid = paidAmount >= totalAmount;
+      const isPartiallyPaid = paidAmount > 0 && !isFullyPaid;
+      
+      let statusClass = 'badge-pending';
+      let statusText = '待支付';
+      if (isFullyPaid) {
+        statusClass = 'badge-paid';
+        statusText = '已支付';
+      } else if (isPartiallyPaid) {
+        statusClass = 'badge-partial';
+        statusText = '部分支付';
+      }
+      
+      return `
+        <div class="expense-item">
+          <div class="expense-info">
+            <div class="name">${e.person_name}</div>
+            <span class="type">${e.type_name}</span>
+            <div class="date">${e.due_date}</div>
+            ${e.description ? `<div style="font-size: 12px; color: var(--text-muted); margin-top: 4px;">${e.description}</div>` : ''}
+            ${isPartiallyPaid ? `<div style="font-size: 12px; color: var(--primary); margin-top: 4px;">已付 ¥${paidAmount.toFixed(2)} / ¥${totalAmount.toFixed(2)}</div>` : ''}
+          </div>
+          <div class="expense-amount">
+            <div class="money">¥${e.amount}</div>
+            <span class="status ${statusClass}">${statusText}</span>
+            <div class="actions-mobile">
+              ${!isFullyPaid ? `<button class="btn btn-sm btn-success" onclick="openPaymentModal(${e.id}, ${pendingAmount.toFixed(2)})">支付</button>` : ''}
+              <button class="btn btn-sm btn-primary" onclick="editExpense(${e.id}, ${e.person_id}, ${e.type_id}, ${e.amount}, '${e.due_date}', '${e.description || ''}', '${e.status}')">编辑</button>
+              <button class="btn btn-sm btn-outline" onclick="deleteExpense(${e.id})">删除</button>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    async function loadExpensesMobile() {
+      const params = new URLSearchParams();
+      if (currentFilterMobile !== 'all') params.append('status', currentFilterMobile);
+      const personId = document.getElementById('filterPersonMobile').value;
+      const typeId = document.getElementById('filterTypeMobile').value;
+      if (personId) params.append('person_id', personId);
+      if (typeId) params.append('type_id', typeId);
+
+      const res = await apiRequest(`${API}/api/expenses?${params}`);
+      const expenses = await res.json();
+
+      // 计算金额合计
+      const totalAmount = expenses.reduce((sum, e) => sum + parseFloat(e.amount), 0);
+      const paidAmount = expenses.reduce((sum, e) => sum + parseFloat(e.paid_amount || 0), 0);
+      const pendingAmount = totalAmount - paidAmount;
+
+      const listHtml = expenses.length
+        ? expenses.map(e => renderExpenseItemMobile(e)).join('')
+        : '<div class="empty-state"><div class="icon">📝</div><p>暂无费用记录</p></div>';
+
+      // 添加合计卡片
+      const summaryHtml = expenses.length > 0 ? `
+        <div style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 16px; border-radius: 12px; margin-top: 16px;">
+          <div style="font-size: 14px; opacity: 0.9; margin-bottom: 8px;">💰 金额合计</div>
+          <div style="font-size: 24px; font-weight: 700; margin-bottom: 12px;">¥${totalAmount.toFixed(2)}</div>
+          <div style="display: flex; justify-content: space-between; font-size: 13px;">
+            <span>✅ 已支付: ¥${paidAmount.toFixed(2)}</span>
+            <span>⏳ 待支付: ¥${pendingAmount.toFixed(2)}</span>
+          </div>
+        </div>
+      ` : '';
+
+      document.getElementById('expensesListMobile').innerHTML = listHtml + summaryHtml;
+    }
+
+    function filterExpensesMobile(filter, element) {
+      currentFilterMobile = filter;
+      document.querySelectorAll('.filter-bar-mobile .filter-btn').forEach(btn => btn.classList.remove('active'));
+      if (element) element.classList.add('active');
+      loadExpensesMobile();
+    }
+
+    // ========== 共用功能 ==========
+    async function loadPersons() {
+      const res = await apiRequest(`${API}/api/persons`);
+      persons = await res.json();
+      updatePersonSelects();
+    }
+
+    function updatePersonSelects() {
+      const options = persons.map(p => `<option value="${p.id}">${p.name}</option>`).join('');
+      document.getElementById('expPerson').innerHTML = '<option value="">请选择人员</option>' + options;
+      document.getElementById('editExpensePerson').innerHTML = '<option value="">请选择人员</option>' + options;
+      document.getElementById('filterPersonDesktop').innerHTML = '<option value="">所有人员</option>' + options;
+      document.getElementById('filterPersonMobile').innerHTML = '<option value="">所有人员</option>' + options;
+    }
+
+    async function loadTypes() {
+      const res = await apiRequest(`${API}/api/expense-types`);
+      types = await res.json();
+      updateTypeSelects();
+    }
+
+    function updateTypeSelects() {
+      const options = types.map(t => `<option value="${t.id}">${t.name}</option>`).join('');
+      document.getElementById('expType').innerHTML = '<option value="">请选择类型</option>' + options;
+      document.getElementById('editExpenseType').innerHTML = '<option value="">请选择类型</option>' + options;
+      document.getElementById('filterTypeDesktop').innerHTML = '<option value="">所有类型</option>' + options;
+      document.getElementById('filterTypeMobile').innerHTML = '<option value="">所有类型</option>' + options;
+    }
+
+    // 弹窗
+    function openModal(id) {
+      document.getElementById(id).classList.add('active');
+      if (id === 'personModal') loadPersonsModal();
+      if (id === 'typeModal') loadTypesModal();
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.remove('active');
+    }
+
+    // 打开支付弹窗
+    function openPaymentModal(expenseId, remainingAmount) {
+      document.getElementById('paymentExpenseId').value = expenseId;
+      document.getElementById('paymentAmount').value = remainingAmount;
+      document.getElementById('remainingAmount').textContent = remainingAmount;
+      document.getElementById('paymentNote').value = '';
+      document.getElementById('paymentModal').classList.add('active');
+    }
+
+    // 查看支付记录
+    async function viewPayments(expenseId) {
+      const res = await apiRequest(`${API}/api/expenses/${expenseId}/payments`);
+      const payments = await res.json();
+      
+      if (payments.length === 0) {
+        document.getElementById('paymentHistoryList').innerHTML = '<p style="color: var(--text-muted); text-align: center;">暂无支付记录</p>';
+      } else {
+        const totalPaid = payments.reduce((sum, p) => sum + parseFloat(p.amount), 0);
+        document.getElementById('paymentHistoryList').innerHTML = `
+          <div style="margin-bottom: 16px; padding: 12px; background: var(--bg); border-radius: 8px;">
+            <strong>累计支付: ¥${totalPaid.toFixed(2)}</strong>
+          </div>
+          ${payments.map(p => `
+            <div style="padding: 12px; border-bottom: 1px solid var(--border);">
+              <div style="display: flex; justify-content: space-between; align-items: center;">
+                <span style="font-weight: 600; color: var(--success);">+¥${parseFloat(p.amount).toFixed(2)}</span>
+                <span style="font-size: 12px; color: var(--text-muted);">${new Date(p.paid_at).toLocaleString()}</span>
+              </div>
+              ${p.note ? `<div style="font-size: 13px; color: var(--text-muted); margin-top: 4px;">备注: ${p.note}</div>` : ''}
+            </div>
+          `).join('')}
+        `;
+      }
+      document.getElementById('paymentHistoryModal').classList.add('active');
+    }
+
+    // 提交支付
+    document.getElementById('paymentForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const expenseId = document.getElementById('paymentExpenseId').value;
+      const amount = parseFloat(document.getElementById('paymentAmount').value);
+      const note = document.getElementById('paymentNote').value;
+      
+      const res = await apiRequest(`${API}/api/expenses/${expenseId}/payments`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ amount, note })
+      });
+      
+      if (res.ok) {
+        closeModal('paymentModal');
+        loadDashboard();
+        loadExpensesDesktop();
+        loadExpensesMobile();
+      } else {
+        const err = await res.json();
+        alert(err.error || '支付失败');
+      }
+    });
+
+    document.querySelectorAll('.modal-overlay').forEach(el => {
+      el.addEventListener('click', (e) => {
+        if (e.target === el) el.classList.remove('active');
+      });
+    });
+
+    // 添加费用
+    document.getElementById('expenseForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const data = {
+        person_id: document.getElementById('expPerson').value,
+        type_id: document.getElementById('expType').value,
+        amount: parseFloat(document.getElementById('expAmount').value),
+        due_date: document.getElementById('expDueDate').value,
+        description: document.getElementById('expDesc').value
+      };
+
+      await apiRequest(`${API}/api/expenses`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data)
+      });
+
+      closeModal('expenseModal');
+      e.target.reset();
+      document.getElementById('expDueDate').value = new Date().toISOString().split('T')[0];
+      loadDashboard();
+      loadExpensesDesktop();
+      loadExpensesMobile();
+    });
+
+    // 标记支付（旧API，一次性付清剩余金额）
+    async function payExpense(id) {
+      if (!confirm('确认一次性支付剩余全部金额？')) return;
+      const res = await apiRequest(`${API}/api/expenses/${id}/pay`, { method: 'PUT' });
+      if (res.ok) {
+        loadDashboard();
+        loadExpensesDesktop();
+        loadExpensesMobile();
+      } else {
+        const err = await res.json();
+        alert(err.error || '支付失败');
+      }
+    }
+
+    // 编辑费用
+    function editExpense(id, personId, typeId, amount, dueDate, description, status) {
+      document.getElementById('editExpenseId').value = id;
+      document.getElementById('editExpensePerson').value = personId;
+      document.getElementById('editExpenseType').value = typeId;
+      document.getElementById('editExpenseAmount').value = amount;
+      document.getElementById('editExpenseDate').value = dueDate;
+      document.getElementById('editExpenseDesc').value = description;
+      document.getElementById('editExpenseStatus').value = status;
+      document.getElementById('editExpenseModal').classList.add('active');
+    }
+    
+    document.getElementById('editExpenseForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const id = document.getElementById('editExpenseId').value;
+      const data = {
+        person_id: parseInt(document.getElementById('editExpensePerson').value),
+        type_id: parseInt(document.getElementById('editExpenseType').value),
+        amount: parseFloat(document.getElementById('editExpenseAmount').value),
+        due_date: document.getElementById('editExpenseDate').value,
+        description: document.getElementById('editExpenseDesc').value,
+        status: document.getElementById('editExpenseStatus').value
+      };
+      await apiRequest(`${API}/api/expenses/${id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data)
+      });
+      document.getElementById('editExpenseModal').classList.remove('active');
+      loadDashboard();
+      loadExpensesDesktop();
+      loadExpensesMobile();
+    });
+    
+    // 删除费用
+    async function deleteExpense(id) {
+      if (!confirm('确认删除这条记录？')) return;
+      await apiRequest(`${API}/api/expenses/${id}`, { method: 'DELETE' });
+      loadDashboard();
+      loadExpensesDesktop();
+      loadExpensesMobile();
+    }
+
+    // ========== 收入管理 ==========
+    
+    // 桌面端收入
+    async function loadIncomesDesktop() {
+      const res = await apiRequest(`${API}/api/incomes`);
+      const incomes = await res.json();
+      
+      document.getElementById('incomesTableDesktop').innerHTML = incomes.map(i => `
+        <tr>
+          <td>${i.id}</td>
+          <td>${i.source}</td>
+          <td><span style="color: var(--success); font-weight: 600;">+¥${i.amount}</span></td>
+          <td>${i.date}</td>
+          <td>${i.description || '-'}</td>
+          <td>
+            <button class="btn btn-sm btn-primary" onclick="editIncome(${i.id}, '${i.source}', ${i.amount}, '${i.date}', '${i.description || ''}')">编辑</button>
+            <button class="btn btn-sm btn-outline" onclick="deleteIncome(${i.id})">删除</button>
+          </td>
+        </tr>
+      `).join('');
+      
+      await loadFinanceOverview();
+    }
+    
+    document.getElementById('incomeFormDesktop').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      await apiRequest(`${API}/api/incomes`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          source: document.getElementById('incomeSourceDesktop').value,
+          amount: parseFloat(document.getElementById('incomeAmountDesktop').value),
+          date: document.getElementById('incomeDateDesktop').value,
+          description: document.getElementById('incomeDescDesktop').value
+        })
+      });
+      e.target.reset();
+      document.getElementById('incomeDateDesktop').value = new Date().toISOString().split('T')[0];
+      loadIncomesDesktop();
+      loadDashboard();
+    });
+    
+    // 移动端收入
+    async function loadIncomesMobile() {
+      const res = await apiRequest(`${API}/api/incomes`);
+      const incomes = await res.json();
+      
+      document.getElementById('incomesListMobile').innerHTML = incomes.length 
+        ? incomes.map(i => `
+          <div class="expense-item">
+            <div class="expense-info">
+              <div class="name">${i.source}</div>
+              <div class="date">${i.date}</div>
+              ${i.description ? `<div style="font-size: 12px; color: var(--text-muted); margin-top: 4px;">${i.description}</div>` : ''}
+            </div>
+            <div class="expense-amount">
+              <div class="money" style="color: var(--success);">+¥${i.amount}</div>
+              <button class="btn btn-sm btn-outline" onclick="deleteIncome(${i.id})">删除</button>
+            </div>
+          </div>
+        `).join('')
+        : '<p style="color: var(--text-muted); text-align: center; padding: 20px;">暂无收入记录</p>';
+      
+      await loadFinanceOverview();
+    }
+    
+    document.getElementById('incomeFormMobile').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      await apiRequest(`${API}/api/incomes`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          source: document.getElementById('incomeSourceMobile').value,
+          amount: parseFloat(document.getElementById('incomeAmountMobile').value),
+          date: document.getElementById('incomeDateMobile').value,
+          description: document.getElementById('incomeDescMobile').value
+        })
+      });
+      e.target.reset();
+      document.getElementById('incomeDateMobile').value = new Date().toISOString().split('T')[0];
+      loadIncomesMobile();
+      loadDashboard();
+    });
+    
+    // 编辑收入
+    function editIncome(id, source, amount, date, description) {
+      document.getElementById('editIncomeId').value = id;
+      document.getElementById('editIncomeSource').value = source;
+      document.getElementById('editIncomeAmount').value = amount;
+      document.getElementById('editIncomeDate').value = date;
+      document.getElementById('editIncomeDesc').value = description;
+      document.getElementById('editIncomeModal').classList.add('active');
+    }
+    
+    document.getElementById('editIncomeForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const id = document.getElementById('editIncomeId').value;
+      const data = {
+        source: document.getElementById('editIncomeSource').value,
+        amount: parseFloat(document.getElementById('editIncomeAmount').value),
+        date: document.getElementById('editIncomeDate').value,
+        description: document.getElementById('editIncomeDesc').value
+      };
+      await apiRequest(`${API}/api/incomes/${id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data)
+      });
+      document.getElementById('editIncomeModal').classList.remove('active');
+      loadDashboard();
+      loadIncomesDesktop();
+    });
+    
+    async function deleteIncome(id) {
+      if (!confirm('确认删除这条收入记录？')) return;
+      await apiRequest(`${API}/api/incomes/${id}`, { method: 'DELETE' });
+      loadDashboard();
+      loadIncomesDesktop();
+      loadIncomesMobile();
+    }
+
+    // 人员管理 - 桌面端
+    document.getElementById('personFormDesktop').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      await apiRequest(`${API}/api/persons`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: document.getElementById('personNameDesktop').value,
+          phone: document.getElementById('personPhoneDesktop').value
+        })
+      });
+      e.target.reset();
+      loadPersons();
+      loadPersonsListDesktop();
+    });
+
+    async function loadPersonsListDesktop() {
+      const res = await apiRequest(`${API}/api/persons`);
+      const persons = await res.json();
+      document.getElementById('personsListDesktop').innerHTML = persons.map(p => `
+        <div class="list-item">
+          <div class="avatar">${p.name.charAt(0)}</div>
+          <div class="info">
+            <div class="title">${p.name}</div>
+            <div class="subtitle">${p.phone || '无电话'} · ${p.created_at}</div>
+          </div>
+          <button class="btn btn-sm btn-danger" onclick="deletePerson(${p.id})">删除</button>
+        </div>
+      `).join('');
+    }
+
+    // 人员管理 - 弹窗
+    async function loadPersonsModal() {
+      const res = await apiRequest(`${API}/api/persons`);
+      const persons = await res.json();
+      document.getElementById('personsListModal').innerHTML = persons.map(p => `
+        <div class="list-item">
+          <div class="avatar">${p.name.charAt(0)}</div>
+          <div class="info">
+            <div class="title">${p.name}</div>
+            <div class="subtitle">${p.phone || '无电话'}</div>
+          </div>
+          <button class="btn btn-sm btn-danger" onclick="deletePerson(${p.id})">删除</button>
+        </div>
+      `).join('');
+    }
+
+    document.getElementById('personForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      await apiRequest(`${API}/api/persons`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: document.getElementById('personName').value,
+          phone: document.getElementById('personPhone').value
+        })
+      });
+      e.target.reset();
+      loadPersons();
+      loadPersonsListDesktop();
+      loadPersonsModal();
+    });
+
+    async function deletePerson(id) {
+      if (!confirm('确认删除此人员？相关费用也会删除。')) return;
+      await apiRequest(`${API}/api/persons/${id}`, { method: 'DELETE' });
+      loadPersons();
+      loadPersonsListDesktop();
+      loadPersonsModal();
+      loadDashboard();
+    }
+
+    // 类型管理 - 桌面端
+    document.getElementById('typeFormDesktop').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      await apiRequest(`${API}/api/expense-types`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: document.getElementById('typeNameDesktop').value,
+          description: document.getElementById('typeDescDesktop').value
+        })
+      });
+      e.target.reset();
+      loadTypes();
+      loadTypesListDesktop();
+    });
+
+    async function loadTypesListDesktop() {
+      const res = await apiRequest(`${API}/api/expense-types`);
+      const types = await res.json();
+      document.getElementById('typesListDesktop').innerHTML = types.map(t => `
+        <div class="list-item">
+          <div class="info" style="flex: 1;">
+            <div class="title">${t.name}</div>
+            <div class="subtitle">${t.description || '无描述'}</div>
+          </div>
+          <button class="btn btn-sm btn-danger" onclick="deleteType(${t.id})">删除</button>
+        </div>
+      `).join('');
+    }
+
+    // 类型管理 - 弹窗
+    async function loadTypesModal() {
+      const res = await apiRequest(`${API}/api/expense-types`);
+      const types = await res.json();
+      document.getElementById('typesListModal').innerHTML = types.map(t => `
+        <div class="list-item">
+          <div class="info" style="flex: 1;">
+            <div class="title">${t.name}</div>
+            <div class="subtitle">${t.description || '无描述'}</div>
+          </div>
+          <button class="btn btn-sm btn-danger" onclick="deleteType(${t.id})">删除</button>
+        </div>
+      `).join('');
+    }
+
+    document.getElementById('typeForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      await apiRequest(`${API}/api/expense-types`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: document.getElementById('typeName').value,
+          description: document.getElementById('typeDesc').value
+        })
+      });
+      e.target.reset();
+      loadTypes();
+      loadTypesListDesktop();
+      loadTypesModal();
+    });
+
+    async function deleteType(id) {
+      if (!confirm('确认删除此类型？')) return;
+      await apiRequest(`${API}/api/expense-types/${id}`, { method: 'DELETE' });
+      loadTypes();
+      loadTypesListDesktop();
+      loadTypesModal();
+    }
+
+    // 设置统计筛选（桌面端）
+    function setStatFilter(category, filter, element) {
+      currentStatFilter[category] = filter;
+      
+      // 更新按钮状态
+      const container = element.closest('.filter-bar');
+      container.querySelectorAll('.filter-btn').forEach(btn => btn.classList.remove('active'));
+      element.classList.add('active');
+      
+      // 重新加载对应统计列表
+      loadStatistics();
+    }
+
+    // 设置统计筛选（移动端）
+    function setStatFilterMobile(category, filter, element) {
+      currentStatFilterMobile[category] = filter;
+      
+      // 更新按钮状态
+      const container = element.closest('.filter-bar-mobile');
+      container.querySelectorAll('.filter-btn').forEach(btn => btn.classList.remove('active'));
+      element.classList.add('active');
+      
+      // 重新加载对应统计列表
+      loadStatisticsMobile();
+    }
+
+    // 统计 - 桌面端
+    async function loadStatistics() {
+      const res = await apiRequest(`${API}/api/statistics`);
+      const data = await res.json();
+      console.log('Statistics loaded:', data);
+      console.log('byType:', data.byType);
+      if (data.byType.length > 0) {
+        console.log('First type:', data.byType[0], 'type_id:', data.byType[0].type_id);
+      }
+
+      // 过滤数据根据当前筛选状态
+      let filteredByType = data.byType;
+      let filteredByPerson = data.byPerson;
+
+      if (currentStatFilter.type === 'paid') {
+        filteredByType = data.byType.filter(t => t.paid_amount > 0);
+      } else if (currentStatFilter.type === 'pending') {
+        filteredByType = data.byType.filter(t => t.pending_amount > 0);
+      }
+
+      if (currentStatFilter.person === 'paid') {
+        filteredByPerson = data.byPerson.filter(p => p.paid_amount > 0);
+      } else if (currentStatFilter.person === 'pending') {
+        filteredByPerson = data.byPerson.filter(p => p.pending_amount > 0);
+      }
+
+      document.getElementById('statisticsSummaryDesktop').innerHTML = `
+        <div class="stat-row"><span class="label">总费用</span><span class="value">¥${(data.total.total_amount || 0).toFixed(2)}</span></div>
+        <div class="stat-row"><span class="label">待支付</span><span class="value" style="color: var(--warning);">¥${(data.total.pending_amount || 0).toFixed(2)}</span></div>
+        <div class="stat-row"><span class="label">已支付</span><span class="value" style="color: var(--success);">¥${(data.total.paid_amount || 0).toFixed(2)}</span></div>
+        <div class="stat-row"><span class="label">总笔数</span><span class="value">${data.total.total_count || 0} 笔</span></div>
+      `;
+
+      document.getElementById('statisticsByTypeDesktop').innerHTML = filteredByType.length
+        ? filteredByType.map(t => {
+            const displayAmount = currentStatFilter.type === 'paid' ? t.paid_amount : 
+                                 (currentStatFilter.type === 'pending' ? t.pending_amount : t.total_amount);
+            return `
+          <div class="stat-row" style="cursor: pointer;" onclick="showStatDetail('type', ${t.type_id}, '${t.type_name}')" title="点击查看明细">
+            <span class="label">${t.type_name}</span>
+            <span class="value">¥${displayAmount.toFixed(2)}</span>
+          </div>
+        `}).join('')
+        : '<p style="color: var(--text-muted);">暂无数据</p>';
+
+      document.getElementById('statisticsByPersonDesktop').innerHTML = filteredByPerson.length
+        ? filteredByPerson.map(p => {
+            const displayAmount = currentStatFilter.person === 'paid' ? p.paid_amount : 
+                                 (currentStatFilter.person === 'pending' ? p.pending_amount : p.total_amount);
+            return `
+          <div class="stat-row" style="cursor: pointer;" onclick="showStatDetail('person', ${p.person_id}, '${p.person_name}')" title="点击查看明细">
+            <span class="label">${p.person_name}</span>
+            <span class="value">¥${displayAmount.toFixed(2)}</span>
+          </div>
+        `}).join('')
+        : '<p style="color: var(--text-muted);">暂无数据</p>';
+    }
+
+    // 显示统计明细
+    async function showStatDetail(type, id, name) {
+      console.log('showStatDetail called:', type, id, name);
+      if (!id || id === 'undefined') {
+        alert('ID无效，请刷新页面重试');
+        return;
+      }
+      const endpoint = type === 'type' ? `by-type/${id}` : `by-person/${id}`;
+      const title = type === 'type' ? `📂 ${name} - 费用明细` : `👤 ${name} - 费用明细`;
+      
+      // 获取当前筛选状态
+      const status = type === 'type' ? currentStatFilter.type : currentStatFilter.person;
+      const params = new URLSearchParams();
+      if (status !== 'all') {
+        params.append('status', status);
+      }
+      
+      document.getElementById('statDetailTitle').textContent = title;
+      document.getElementById('statDetailTable').innerHTML = '<tr><td colspan="7" style="text-align: center;"><div class="loading"></div></td></tr>';
+      document.getElementById('statDetailEmpty').style.display = 'none';
+      document.getElementById('statDetailModal').classList.add('active');
+      
+      try {
+        const res = await apiRequest(`${API}/api/statistics/${endpoint}?${params}`);
+        if (!res) {
+          throw new Error('请求失败');
+        }
+        if (!res.ok) {
+          const errData = await res.json().catch(() => ({}));
+          throw new Error(errData.error || `HTTP ${res.status}`);
+        }
+        const data = await res.json();
+        
+        if (data.length === 0) {
+          document.getElementById('statDetailTable').innerHTML = '';
+          document.getElementById('statDetailEmpty').style.display = 'block';
+          document.getElementById('statDetailSummary').innerHTML = '<strong>共 0 笔记录</strong>';
+          return;
+        }
+        
+        const totalAmount = data.reduce((sum, item) => sum + parseFloat(item.amount), 0);
+        const totalPaid = data.reduce((sum, item) => sum + parseFloat(item.paid_amount || 0), 0);
+        const totalPending = totalAmount - totalPaid;
+        
+        document.getElementById('statDetailSummary').innerHTML = `
+          <strong>共 ${data.length} 笔记录</strong>
+          <span style="margin-left: 20px; color: var(--text-muted);">
+            总额: ¥${totalAmount.toFixed(2)} |
+            <span style="color: var(--success);">已付: ¥${totalPaid.toFixed(2)}</span> |
+            <span style="color: var(--warning);">待付: ¥${totalPending.toFixed(2)}</span>
+          </span>
+        `;
+        
+        document.getElementById('statDetailTable').innerHTML = data.map(e => {
+          let statusClass = 'badge-pending';
+          if (e.status_text === '已支付') statusClass = 'badge-paid';
+          else if (e.status_text === '部分支付') statusClass = 'badge-partial';
+          
+          return `
+          <tr>
+            <td>${e.id}</td>
+            <td>${e.person_name}</td>
+            <td>${e.type_name}</td>
+            <td>¥${parseFloat(e.amount).toFixed(2)}</td>
+            <td style="color: ${e.pending_amount > 0 ? 'var(--warning)' : 'var(--success)'}">¥${e.pending_amount.toFixed(2)}</td>
+            <td>${e.due_date}</td>
+            <td><span class="badge ${statusClass}">${e.status_text}</span></td>
+          </tr>
+        `}).join('');
+      } catch (err) {
+        document.getElementById('statDetailTable').innerHTML = `<tr><td colspan="7" style="text-align: center; color: var(--danger);">加载失败: ${err.message}</td></tr>`;
+      }
+    }
+
+    // 统计 - 移动端
+    async function loadStatisticsMobile() {
+      const res = await apiRequest(`${API}/api/statistics`);
+      const data = await res.json();
+
+      // 过滤数据根据当前筛选状态
+      let filteredByType = data.byType;
+      let filteredByPerson = data.byPerson;
+
+      if (currentStatFilterMobile.type === 'paid') {
+        filteredByType = data.byType.filter(t => t.paid_amount > 0);
+      } else if (currentStatFilterMobile.type === 'pending') {
+        filteredByType = data.byType.filter(t => t.pending_amount > 0);
+      }
+
+      if (currentStatFilterMobile.person === 'paid') {
+        filteredByPerson = data.byPerson.filter(p => p.paid_amount > 0);
+      } else if (currentStatFilterMobile.person === 'pending') {
+        filteredByPerson = data.byPerson.filter(p => p.pending_amount > 0);
+      }
+
+      document.getElementById('statisticsSummaryMobile').innerHTML = `
+        <div class="stat-row"><span class="label">总费用</span><span class="value">¥${(data.total.total_amount || 0).toFixed(0)}</span></div>
+        <div class="stat-row"><span class="label">待支付</span><span class="value" style="color: var(--warning);">¥${(data.total.pending_amount || 0).toFixed(0)}</span></div>
+        <div class="stat-row"><span class="label">已支付</span><span class="value" style="color: var(--success);">¥${(data.total.paid_amount || 0).toFixed(0)}</span></div>
+        <div class="stat-row"><span class="label">总笔数</span><span class="value">${data.total.total_count || 0} 笔</span></div>
+      `;
+
+      document.getElementById('statisticsByTypeMobile').innerHTML = filteredByType.length
+        ? filteredByType.map(t => {
+            const displayAmount = currentStatFilterMobile.type === 'paid' ? t.paid_amount : 
+                                 (currentStatFilterMobile.type === 'pending' ? t.pending_amount : t.total_amount);
+            return `
+          <div class="stat-row" style="cursor: pointer;" onclick="showStatDetailMobile('type', ${t.type_id}, '${t.type_name}')" title="点击查看明细">
+            <span class="label">${t.type_name}</span>
+            <span class="value">¥${displayAmount.toFixed(0)}</span>
+          </div>
+        `}).join('')
+        : '<p style="color: var(--text-muted); text-align: center;">暂无数据</p>';
+
+      document.getElementById('statisticsByPersonMobile').innerHTML = filteredByPerson.length
+        ? filteredByPerson.map(p => {
+            const displayAmount = currentStatFilterMobile.person === 'paid' ? p.paid_amount : 
+                                 (currentStatFilterMobile.person === 'pending' ? p.pending_amount : p.total_amount);
+            return `
+          <div class="stat-row" style="cursor: pointer;" onclick="showStatDetailMobile('person', ${p.person_id}, '${p.person_name}')" title="点击查看明细">
+            <span class="label">${p.person_name}</span>
+            <span class="value">¥${displayAmount.toFixed(0)}</span>
+          </div>
+        `}).join('')
+        : '<p style="color: var(--text-muted); text-align: center;">暂无数据</p>';
+    }
+
+    // 显示统计明细 - 移动端
+    async function showStatDetailMobile(type, id, name) {
+      console.log('showStatDetailMobile called:', type, id, name);
+      if (!id || id === 'undefined') {
+        alert('ID无效，请刷新页面重试');
+        return;
+      }
+      const endpoint = type === 'type' ? `by-type/${id}` : `by-person/${id}`;
+      const title = type === 'type' ? `📂 ${name}` : `👤 ${name}`;
+      
+      // 获取当前筛选状态
+      const status = type === 'type' ? currentStatFilterMobile.type : currentStatFilterMobile.person;
+      const params = new URLSearchParams();
+      if (status !== 'all') {
+        params.append('status', status);
+      }
+      
+      // 创建移动端明细弹窗
+      let detailModal = document.getElementById('statDetailMobileModal');
+      if (!detailModal) {
+        detailModal = document.createElement('div');
+        detailModal.id = 'statDetailMobileModal';
+        detailModal.className = 'modal-overlay';
+        detailModal.innerHTML = `
+          <div class="modal" style="margin: 20px; max-height: 80vh;">
+            <div class="modal-header">
+              <h3 id="statDetailMobileTitle">明细</h3>
+              <button class="modal-close" onclick="document.getElementById('statDetailMobileModal').classList.remove('active')">&times;</button>
+            </div>
+            <div class="modal-body" id="statDetailMobileBody" style="max-height: 60vh; overflow-y: auto;">
+            </div>
+          </div>
+        `;
+        document.body.appendChild(detailModal);
+      }
+      
+      document.getElementById('statDetailMobileTitle').textContent = title + ' - 费用明细';
+      document.getElementById('statDetailMobileBody').innerHTML = '<div style="text-align: center; padding: 40px;"><div class="loading"></div></div>';
+      detailModal.classList.add('active');
+      
+      try {
+        const res = await apiRequest(`${API}/api/statistics/${endpoint}?${params}`);
+        if (!res) {
+          throw new Error('请求失败');
+        }
+        if (!res.ok) {
+          const errData = await res.json().catch(() => ({}));
+          throw new Error(errData.error || `HTTP ${res.status}`);
+        }
+        const data = await res.json();
+        
+        if (data.length === 0) {
+          document.getElementById('statDetailMobileBody').innerHTML = '<div class="empty-state"><div class="icon">📝</div><p>暂无数据</p></div>';
+          return;
+        }
+        
+        const totalAmount = data.reduce((sum, item) => sum + parseFloat(item.amount), 0);
+        const totalPaid = data.reduce((sum, item) => sum + parseFloat(item.paid_amount || 0), 0);
+        const totalPending = totalAmount - totalPaid;
+        
+        let html = `
+          <div style="background: var(--bg); padding: 12px; border-radius: 8px; margin-bottom: 16px;">
+            <div style="font-size: 14px; margin-bottom: 8px;"><strong>共 ${data.length} 笔记录</strong></div>
+            <div style="display: flex; justify-content: space-between; font-size: 13px; color: var(--text-muted);">
+              <span>总额: ¥${totalAmount.toFixed(0)}</span>
+              <span style="color: var(--success);">已付: ¥${totalPaid.toFixed(0)}</span>
+              <span style="color: var(--warning);">待付: ¥${totalPending.toFixed(0)}</span>
+            </div>
+          </div>
+        `;
+        
+        html += data.map(e => {
+          let statusClass = 'badge-pending';
+          let statusText = '待支付';
+          if (e.status_text === '已支付') { statusClass = 'badge-paid'; statusText = '已支付'; }
+          else if (e.status_text === '部分支付') { statusClass = 'badge-partial'; statusText = '部分支付'; }
+          
+          return `
+          <div class="expense-item" style="margin-bottom: 12px;">
+            <div class="expense-info">
+              <div class="name">${e.person_name} · ${e.type_name}</div>
+              <div class="date">${e.due_date}</div>
+              ${e.description ? `<div style="font-size: 12px; color: var(--text-muted); margin-top: 4px;">${e.description}</div>` : ''}
+            </div>
+            <div class="expense-amount">
+              <div class="money">¥${parseFloat(e.amount).toFixed(0)}</div>
+              <span class="status ${statusClass}" style="font-size: 11px;">${statusText}</span>
+              ${e.pending_amount > 0 ? `<div style="font-size: 11px; color: var(--warning);">待付 ¥${e.pending_amount.toFixed(0)}</div>` : ''}
+            </div>
+          </div>
+        `}).join('');
+        
+        document.getElementById('statDetailMobileBody').innerHTML = html;
+      } catch (err) {
+        document.getElementById('statDetailMobileBody').innerHTML = `<div style="text-align: center; color: var(--danger); padding: 40px;">加载失败: ${err.message}</div>`;
+      }
+    }
+
+    // 导出
+    function exportData() {
+      window.location.href = `${API}/api/export`;
+    }
+    
+    // 登出
+    async function logout() {
+      if (!confirm('确认退出登录？')) return;
+      try {
+        await apiRequest(`${API}/api/logout`, { method: 'POST' });
+      } catch (e) {}
+      localStorage.removeItem('expense_token');
+      window.location.href = '/login.html';
+    }
+    
+    // 修改密码表单提交
+    document.getElementById('changePasswordForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      
+      const oldPassword = document.getElementById('oldPassword').value;
+      const newPassword = document.getElementById('newPassword').value;
+      const confirmPassword = document.getElementById('confirmPassword').value;
+      
+      if (newPassword !== confirmPassword) {
+        alert('两次输入的新密码不一致');
+        return;
+      }
+      
+      if (newPassword.length < 6) {
+        alert('新密码长度至少6位');
+        return;
+      }
+      
+      try {
+        const res = await apiRequest(`${API}/api/user/password`, {
+          method: 'PUT',
+          body: { oldPassword, newPassword }
+        });
+        
+        if (res.ok) {
+          alert('密码修改成功，请使用新密码重新登录');
+          closeModal('changePasswordModal');
+          localStorage.removeItem('expense_token');
+          window.location.href = '/login.html';
+        } else {
+          const data = await res.json();
+          alert(data.error || '密码修改失败');
+        }
+      } catch (err) {
+        alert('网络错误，请重试');
+      }
+    });
+  </script>
+</body>
+</html>
