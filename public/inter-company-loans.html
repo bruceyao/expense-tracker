@@ -1,0 +1,980 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>利润中心拆借管理</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #f5f6fa; color: #333; }
+        
+        /* 布局 */
+        .container { max-width: 1400px; margin: 0 auto; padding: 20px; }
+        .header { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 30px; border-radius: 12px; margin-bottom: 24px; }
+        .header h1 { font-size: 28px; margin-bottom: 8px; }
+        .header p { opacity: 0.9; }
+        
+        /* 统计卡片 */
+        .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin-bottom: 24px; }
+        .stat-card { background: white; padding: 20px; border-radius: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); }
+        .stat-card .label { color: #666; font-size: 14px; margin-bottom: 8px; }
+        .stat-card .value { font-size: 28px; font-weight: 600; color: #333; }
+        .stat-card .value.positive { color: #52c41a; }
+        .stat-card .value.negative { color: #f5222d; }
+        .stat-card .value.warning { color: #fa8c16; }
+        
+        /* 标签页 */
+        .tabs { display: flex; gap: 8px; margin-bottom: 24px; background: white; padding: 8px; border-radius: 10px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); }
+        .tab { padding: 12px 24px; border-radius: 8px; cursor: pointer; font-weight: 500; color: #666; transition: all 0.2s; border: none; background: transparent; }
+        .tab:hover { background: #f5f5f5; }
+        .tab.active { background: #667eea; color: white; }
+        
+        /* 内容区 */
+        .content-card { background: white; border-radius: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); padding: 24px; }
+        
+        /* 工具栏 */
+        .toolbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; flex-wrap: wrap; gap: 12px; }
+        .btn { padding: 10px 20px; border-radius: 8px; border: none; cursor: pointer; font-size: 14px; font-weight: 500; transition: all 0.2s; }
+        .btn-primary { background: #667eea; color: white; }
+        .btn-primary:hover { background: #5a67d8; }
+        .btn-success { background: #52c41a; color: white; }
+        .btn-danger { background: #f5222d; color: white; }
+        .btn-default { background: #f5f5f5; color: #333; }
+        .btn-sm { padding: 6px 12px; font-size: 12px; }
+        
+        /* 搜索和筛选 */
+        .filters { display: flex; gap: 12px; flex-wrap: wrap; }
+        .filters select, .filters input { padding: 8px 12px; border: 1px solid #e0e0e0; border-radius: 6px; font-size: 14px; }
+        
+        /* 表格 */
+        .data-table { width: 100%; border-collapse: collapse; }
+        .data-table th, .data-table td { padding: 14px 12px; text-align: left; border-bottom: 1px solid #f0f0f0; }
+        .data-table th { font-weight: 600; color: #666; background: #fafafa; }
+        .data-table tr:hover { background: #fafafa; }
+        .data-table .actions { display: flex; gap: 8px; }
+        
+        /* 状态标签 */
+        .status-tag { padding: 4px 12px; border-radius: 20px; font-size: 12px; font-weight: 500; }
+        .status-pending { background: #fff7e6; color: #fa8c16; }
+        .status-active { background: #e6fffb; color: #13c2c2; }
+        .status-repaying { background: #e6f7ff; color: #1890ff; }
+        .status-completed { background: #f6ffed; color: #52c41a; }
+        .status-overdue { background: #fff1f0; color: #f5222d; }
+        .status-cancelled { background: #f5f5f5; color: #999; }
+        
+        /* 模态框 */
+        .modal { display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.5); z-index: 1000; align-items: center; justify-content: center; }
+        .modal.show { display: flex; }
+        .modal-content { background: white; border-radius: 16px; width: 90%; max-width: 600px; max-height: 90vh; overflow: hidden; animation: modalSlide 0.3s ease; }
+        @keyframes modalSlide { from { opacity: 0; transform: translateY(-20px); } to { opacity: 1; transform: translateY(0); } }
+        .modal-header { padding: 20px 24px; border-bottom: 1px solid #f0f0f0; display: flex; justify-content: space-between; align-items: center; }
+        .modal-header h3 { font-size: 18px; }
+        .modal-close { background: none; border: none; font-size: 24px; cursor: pointer; color: #999; }
+        .modal-body { padding: 24px; overflow-y: auto; max-height: 60vh; }
+        .modal-footer { padding: 16px 24px; border-top: 1px solid #f0f0f0; display: flex; justify-content: flex-end; gap: 12px; }
+        
+        /* 表单 */
+        .form-group { margin-bottom: 20px; }
+        .form-group label { display: block; margin-bottom: 8px; font-weight: 500; color: #333; }
+        .form-group label .required { color: #f5222d; }
+        .form-group input, .form-group select, .form-group textarea { width: 100%; padding: 10px 12px; border: 1px solid #e0e0e0; border-radius: 8px; font-size: 14px; }
+        .form-group input:focus, .form-group select:focus, .form-group textarea:focus { outline: none; border-color: #667eea; }
+        .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+        .form-group small { color: #999; margin-top: 4px; display: block; }
+        
+        /* 空状态 */
+        .empty-state { text-align: center; padding: 60px 20px; }
+        .empty-state .icon { font-size: 64px; margin-bottom: 16px; opacity: 0.3; }
+        .empty-state h3 { color: #666; margin-bottom: 8px; }
+        .empty-state p { color: #999; }
+        
+        /* 还款计划 */
+        .schedule-list { background: #fafafa; border-radius: 8px; padding: 16px; }
+        .schedule-item { display: flex; justify-content: space-between; padding: 12px; background: white; border-radius: 6px; margin-bottom: 8px; }
+        .schedule-item:last-child { margin-bottom: 0; }
+        
+        /* 详情面板 */
+        .detail-section { margin-bottom: 24px; }
+        .detail-section h4 { font-size: 14px; color: #666; text-transform: uppercase; margin-bottom: 12px; letter-spacing: 0.5px; }
+        .detail-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
+        .detail-item { padding: 12px; background: #fafafa; border-radius: 8px; }
+        .detail-item .label { font-size: 12px; color: #999; margin-bottom: 4px; }
+        .detail-item .value { font-size: 16px; font-weight: 600; color: #333; }
+        
+        /* 响应式 */
+        @media (max-width: 768px) {
+            .header { padding: 20px; }
+            .header h1 { font-size: 22px; }
+            .stats-grid { grid-template-columns: repeat(2, 1fr); }
+            .toolbar { flex-direction: column; align-items: stretch; }
+            .form-row { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- 头部 -->
+        <div class="header">
+            <h1>🏦 利润中心拆借管理</h1>
+            <p>管理利润中心之间的资金拆借、利息计算与还款计划</p>
+        </div>
+        
+        <!-- 统计卡片 -->
+        <div class="stats-grid" id="statsGrid">
+            <div class="stat-card">
+                <div class="label">活跃拆借</div>
+                <div class="value" id="statActive">-</div>
+            </div>
+            <div class="stat-card">
+                <div class="label">待还本金</div>
+                <div class="value negative" id="statOutstanding">-</div>
+            </div>
+            <div class="stat-card">
+                <div class="label">累计完成</div>
+                <div class="value positive" id="statCompleted">-</div>
+            </div>
+            <div class="stat-card">
+                <div class="label">逾期笔数</div>
+                <div class="value warning" id="statOverdue">-</div>
+            </div>
+        </div>
+        
+        <!-- 标签页 -->
+        <div class="tabs">
+            <button class="tab active" data-tab="loans">拆借记录</button>
+            <button class="tab" data-tab="centers">利润中心</button>
+            <button class="tab" data-tab="balances">余额汇总</button>
+            <button class="tab" data-tab="reports">报表分析</button>
+        </div>
+        
+        <!-- 拆借记录 -->
+        <div class="tab-content" id="tab-loans">
+            <div class="content-card">
+                <div class="toolbar">
+                    <div class="filters">
+                        <select id="filterStatus">
+                            <option value="">全部状态</option>
+                            <option value="pending">待确认</option>
+                            <option value="active">生效中</option>
+                            <option value="repaying">还款中</option>
+                            <option value="completed">已结清</option>
+                            <option value="overdue">逾期</option>
+                        </select>
+                        <select id="filterCenter">
+                            <option value="">全部利润中心</option>
+                        </select>
+                    </div>
+                    <button class="btn btn-primary" onclick="showLoanModal()">➕ 新增拆借</button>
+                </div>
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>单号</th>
+                            <th>借款方</th>
+                            <th>贷款方</th>
+                            <th>金额</th>
+                            <th>利率</th>
+                            <th>到期日</th>
+                            <th>状态</th>
+                            <th>操作</th>
+                        </tr>
+                    </thead>
+                    <tbody id="loansTable">
+                        <tr><td colspan="8" style="text-align:center;padding:40px;">加载中...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        
+        <!-- 利润中心 -->
+        <div class="tab-content" id="tab-centers" style="display:none;">
+            <div class="content-card">
+                <div class="toolbar">
+                    <div></div>
+                    <button class="btn btn-primary" onclick="showCenterModal()">➕ 新增利润中心</button>
+                </div>
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>编码</th>
+                            <th>名称</th>
+                            <th>类型</th>
+                            <th>负责人</th>
+                            <th>应收余额</th>
+                            <th>应付余额</th>
+                            <th>净头寸</th>
+                            <th>状态</th>
+                            <th>操作</th>
+                        </tr>
+                    </thead>
+                    <tbody id="centersTable">
+                        <tr><td colspan="9" style="text-align:center;padding:40px;">加载中...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        
+        <!-- 余额汇总 -->
+        <div class="tab-content" id="tab-balances" style="display:none;">
+            <div class="content-card">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>利润中心</th>
+                            <th>应收总额</th>
+                            <th>应付总额</th>
+                            <th>净头寸</th>
+                            <th>头寸状态</th>
+                        </tr>
+                    </thead>
+                    <tbody id="balancesTable">
+                        <tr><td colspan="5" style="text-align:center;padding:40px;">加载中...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        
+        <!-- 报表分析 -->
+        <div class="tab-content" id="tab-reports" style="display:none;">
+            <div class="content-card">
+                <div class="toolbar">
+                    <h3>⚠️ 即将到期（7天内）</h3>
+                    <button class="btn btn-default" onclick="loadUpcomingLoans()">刷新</button>
+                </div>
+                <table class="data-table" id="upcomingTable">
+                    <thead>
+                        <tr>
+                            <th>单号</th>
+                            <th>借款方</th>
+                            <th>贷款方</th>
+                            <th>本金</th>
+                            <th>应还总额</th>
+                            <th>到期日</th>
+                            <th>剩余天数</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr><td colspan="7" style="text-align:center;padding:40px;">点击刷新加载</td></tr>
+                    </tbody>
+                </table>
+                
+                <div class="toolbar" style="margin-top:32px;">
+                    <h3>🚨 逾期拆借</h3>
+                    <button class="btn btn-default" onclick="loadOverdueLoans()">刷新</button>
+                </div>
+                <table class="data-table" id="overdueTable">
+                    <thead>
+                        <tr>
+                            <th>单号</th>
+                            <th>借款方</th>
+                            <th>贷款方</th>
+                            <th>本金</th>
+                            <th>应还总额</th>
+                            <th>到期日</th>
+                            <th>逾期天数</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr><td colspan="7" style="text-align:center;padding:40px;">点击刷新加载</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 新增拆借模态框 -->
+    <div class="modal" id="loanModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>新增拆借申请</h3>
+                <button class="modal-close" onclick="closeModal('loanModal')">&times;</button>
+            </div>
+            <div class="modal-body">
+                <form id="loanForm">
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>借款方 <span class="required">*</span></label>
+                            <select id="loanBorrower" required>
+                                <option value="">请选择</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>贷款方 <span class="required">*</span></label>
+                            <select id="loanLender" required>
+                                <option value="">请选择</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>本金金额 <span class="required">*</span></label>
+                            <input type="number" id="loanPrincipal" placeholder="100000" step="0.01" required>
+                        </div>
+                        <div class="form-group">
+                            <label>年利率 <span class="required">*</span></label>
+                            <input type="number" id="loanRate" placeholder="0.06" step="0.0001" required>
+                            <small>例如：0.06 表示 6% 年利率</small>
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>计息方式</label>
+                            <select id="loanInterestType">
+                                <option value="simple">单利</option>
+                                <option value="compound">复利</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>计息周期</label>
+                            <select id="loanInterestPeriod">
+                                <option value="year">按年</option>
+                                <option value="month">按月</option>
+                                <option value="day">按日</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>借款日期 <span class="required">*</span></label>
+                            <input type="date" id="loanDate" required>
+                        </div>
+                        <div class="form-group">
+                            <label>到期日期 <span class="required">*</span></label>
+                            <input type="date" id="loanDueDate" required>
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>还款方式</label>
+                            <select id="loanRepaymentMethod">
+                                <option value="bullet">到期一次性还本付息</option>
+                                <option value="installment">分期还款</option>
+                            </select>
+                        </div>
+                        <div class="form-group" id="installmentGroup" style="display:none;">
+                            <label>分期期数</label>
+                            <input type="number" id="loanInstallments" value="3" min="2" max="24">
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label>借款用途</label>
+                        <textarea id="loanPurpose" rows="2" placeholder="请说明借款用途..."></textarea>
+                    </div>
+                    <div class="form-group">
+                        <label>备注</label>
+                        <textarea id="loanRemarks" rows="2"></textarea>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-default" onclick="closeModal('loanModal')">取消</button>
+                <button class="btn btn-primary" onclick="submitLoan()">提交申请</button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 还款模态框 -->
+    <div class="modal" id="repayModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>还款登记</h3>
+                <button class="modal-close" onclick="closeModal('repayModal')">&times;</button>
+            </div>
+            <div class="modal-body">
+                <form id="repayForm">
+                    <input type="hidden" id="repayLoanId">
+                    <div class="form-group">
+                        <label>还款日期 <span class="required">*</span></label>
+                        <input type="date" id="repayDate" required>
+                    </div>
+                    <div class="form-group">
+                        <label>还款金额 <span class="required">*</span></label>
+                        <input type="number" id="repayAmount" step="0.01" required>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>其中本金</label>
+                            <input type="number" id="repayPrincipal" step="0.01">
+                        </div>
+                        <div class="form-group">
+                            <label>其中利息</label>
+                            <input type="number" id="repayInterest" step="0.01">
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label>还款方式</label>
+                        <select id="repayMethod">
+                            <option value="transfer">银行转账</option>
+                            <option value="internal">内部划转</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>银行流水号/参考号</label>
+                        <input type="text" id="repayReference" placeholder="可选">
+                    </div>
+                    <div class="form-group">
+                        <label>备注</label>
+                        <textarea id="repayRemarks" rows="2"></textarea>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-default" onclick="closeModal('repayModal')">取消</button>
+                <button class="btn btn-success" onclick="submitRepayment()">确认还款</button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 利润中心模态框 -->
+    <div class="modal" id="centerModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>新增利润中心</h3>
+                <button class="modal-close" onclick="closeModal('centerModal')">&times;</button>
+            </div>
+            <div class="modal-body">
+                <form id="centerForm">
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>编码 <span class="required">*</span></label>
+                            <input type="text" id="centerCode" placeholder="PC001" required>
+                        </div>
+                        <div class="form-group">
+                            <label>名称 <span class="required">*</span></label>
+                            <input type="text" id="centerName" placeholder="华东事业部" required>
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>类型</label>
+                            <select id="centerType">
+                                <option value="department">部门</option>
+                                <option value="branch">分公司</option>
+                                <option value="subsidiary">子公司</option>
+                                <option value="service">服务型</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>负责人</label>
+                            <input type="text" id="centerManager" placeholder="姓名">
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label>信用额度上限</label>
+                        <input type="number" id="centerCreditLimit" placeholder="0" step="0.01">
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-default" onclick="closeModal('centerModal')">取消</button>
+                <button class="btn btn-primary" onclick="submitCenter()">保存</button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 详情模态框 -->
+    <div class="modal" id="detailModal">
+        <div class="modal-content" style="max-width:700px;">
+            <div class="modal-header">
+                <h3>拆借详情</h3>
+                <button class="modal-close" onclick="closeModal('detailModal')">&times;</button>
+            </div>
+            <div class="modal-body" id="detailContent">
+                <!-- 动态填充 -->
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-default" onclick="closeModal('detailModal')">关闭</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ==================== 初始化 ====================
+        let profitCenters = [];
+        
+        document.addEventListener('DOMContentLoaded', () => {
+            loadProfitCenters();
+            loadLoans();
+            loadStatistics();
+            
+            // 设置默认日期
+            document.getElementById('loanDate').valueAsDate = new Date();
+            const nextMonth = new Date();
+            nextMonth.setMonth(nextMonth.getMonth() + 1);
+            document.getElementById('loanDueDate').valueAsDate = nextMonth;
+            document.getElementById('repayDate').valueAsDate = new Date();
+            
+            // 标签页切换
+            document.querySelectorAll('.tab').forEach(tab => {
+                tab.addEventListener('click', () => {
+                    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+                    tab.classList.add('active');
+                    
+                    document.querySelectorAll('.tab-content').forEach(c => c.style.display = 'none');
+                    document.getElementById('tab-' + tab.dataset.tab).style.display = 'block';
+                    
+                    // 加载对应数据
+                    if (tab.dataset.tab === 'centers') loadProfitCentersList();
+                    if (tab.dataset.tab === 'balances') loadBalances();
+                });
+            });
+            
+            // 还款方式切换
+            document.getElementById('loanRepaymentMethod').addEventListener('change', (e) => {
+                document.getElementById('installmentGroup').style.display = 
+                    e.target.value === 'installment' ? 'block' : 'none';
+            });
+            
+            // 筛选
+            document.getElementById('filterStatus').addEventListener('change', loadLoans);
+            document.getElementById('filterCenter').addEventListener('change', loadLoans);
+        });
+        
+        // ==================== API 调用 ====================
+        async function api(url, options = {}) {
+            const res = await fetch(url, {
+                headers: { 'Content-Type': 'application/json' },
+                ...options
+            });
+            return res.json();
+        }
+        
+        // ==================== 数据加载 ====================
+        async function loadProfitCenters() {
+            const res = await api('/api/profit-centers?status=all');
+            profitCenters = res.data || [];
+            
+            // 填充下拉框
+            const borrowerSelect = document.getElementById('loanBorrower');
+            const lenderSelect = document.getElementById('loanLender');
+            const filterSelect = document.getElementById('filterCenter');
+            
+            const options = profitCenters.map(c => `<option value="${c.id}">${c.name}</option>`).join('');
+            borrowerSelect.innerHTML = '<option value="">请选择</option>' + options;
+            lenderSelect.innerHTML = '<option value="">请选择</option>' + options;
+            filterSelect.innerHTML = '<option value="">全部利润中心</option>' + options;
+        }
+        
+        async function loadLoans() {
+            const status = document.getElementById('filterStatus').value;
+            const centerId = document.getElementById('filterCenter').value;
+            
+            let url = '/api/loans?';
+            if (status) url += `status=${status}&`;
+            if (centerId) url += `lender_id=${centerId}&borrower_id=${centerId}&`;
+            
+            const res = await api(url);
+            renderLoansTable(res.data || []);
+        }
+        
+        async function loadStatistics() {
+            const res = await api('/api/reports/loan-statistics');
+            const stats = res.data || {};
+            document.getElementById('statActive').textContent = stats.active_count || 0;
+            document.getElementById('statOutstanding').textContent = '¥' + (stats.outstanding_principal || 0).toLocaleString();
+            document.getElementById('statCompleted').textContent = stats.completed_count || 0;
+            document.getElementById('statOverdue').textContent = stats.overdue_count || 0;
+        }
+        
+        async function loadProfitCentersList() {
+            const res = await api('/api/profit-centers?status=all');
+            renderCentersTable(res.data || []);
+        }
+        
+        async function loadBalances() {
+            const res = await api('/api/reports/profit-center-balances');
+            renderBalancesTable(res.data || []);
+        }
+        
+        async function loadUpcomingLoans() {
+            const res = await api('/api/reports/upcoming-loans?days=7');
+            const tbody = document.querySelector('#upcomingTable tbody');
+            const loans = res.data || [];
+            
+            if (loans.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;padding:40px;color:#999;">暂无即将到期的拆借</td></tr>';
+                return;
+            }
+            
+            tbody.innerHTML = loans.map(l => `
+                <tr>
+                    <td>${l.loan_no}</td>
+                    <td>${l.borrower_name}</td>
+                    <td>${l.lender_name}</td>
+                    <td>¥${l.principal.toLocaleString()}</td>
+                    <td>¥${Math.round(l.total_due).toLocaleString()}</td>
+                    <td>${l.due_date}</td>
+                    <td style="color:${l.days_remaining <= 3 ? '#f5222d' : '#fa8c16'};font-weight:600;">${Math.floor(l.days_remaining)}天</td>
+                </tr>
+            `).join('');
+        }
+        
+        async function loadOverdueLoans() {
+            const res = await api('/api/reports/overdue-loans');
+            const tbody = document.querySelector('#overdueTable tbody');
+            const loans = res.data || [];
+            
+            if (loans.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;padding:40px;color:#999;">暂无逾期拆借</td></tr>';
+                return;
+            }
+            
+            tbody.innerHTML = loans.map(l => `
+                <tr style="background:#fff1f0;">
+                    <td>${l.loan_no}</td>
+                    <td>${l.borrower_name}</td>
+                    <td>${l.lender_name}</td>
+                    <td>¥${l.principal.toLocaleString()}</td>
+                    <td>¥${Math.round(l.total_due).toLocaleString()}</td>
+                    <td>${l.due_date}</td>
+                    <td style="color:#f5222d;font-weight:600;">${Math.floor(l.overdue_days)}天</td>
+                </tr>
+            `).join('');
+        }
+        
+        // ==================== 渲染 ====================
+        function renderLoansTable(loans) {
+            const tbody = document.getElementById('loansTable');
+            if (loans.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;padding:40px;color:#999;">暂无拆借记录</td></tr>';
+                return;
+            }
+            
+            tbody.innerHTML = loans.map(l => {
+                const statusClass = {
+                    'pending': 'status-pending',
+                    'active': 'status-active',
+                    'repaying': 'status-repaying',
+                    'completed': 'status-completed',
+                    'overdue': 'status-overdue',
+                    'cancelled': 'status-cancelled'
+                }[l.status] || 'status-pending';
+                
+                const statusText = {
+                    'pending': '待确认', 'active': '生效中', 'repaying': '还款中',
+                    'completed': '已结清', 'overdue': '逾期', 'cancelled': '已取消'
+                }[l.status] || l.status;
+                
+                let actions = `<button class="btn btn-sm btn-default" onclick="viewLoan(${l.id})">查看</button>`;
+                
+                if (l.status === 'pending') {
+                    actions += `<button class="btn btn-sm btn-success" onclick="approveLoan(${l.id})">确认</button>`;
+                }
+                if (l.status === 'active' || l.status === 'repaying' || l.status === 'overdue') {
+                    actions += `<button class="btn btn-sm btn-primary" onclick="showRepayModal(${l.id})">还款</button>`;
+                }
+                
+                return `
+                    <tr>
+                        <td>${l.loan_no}</td>
+                        <td>${l.borrower_name}</td>
+                        <td>${l.lender_name}</td>
+                        <td>¥${l.principal.toLocaleString()}</td>
+                        <td>${(l.interest_rate * 100).toFixed(2)}%</td>
+                        <td>${l.due_date}</td>
+                        <td><span class="status-tag ${statusClass}">${statusText}</span></td>
+                        <td class="actions">${actions}</td>
+                    </tr>
+                `;
+            }).join('');
+        }
+        
+        function renderCentersTable(centers) {
+            const tbody = document.getElementById('centersTable');
+            if (centers.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="9" style="text-align:center;padding:40px;color:#999;">暂无利润中心</td></tr>';
+                return;
+            }
+            
+            tbody.innerHTML = centers.map(c => `
+                <tr>
+                    <td>${c.code}</td>
+                    <td>${c.name}</td>
+                    <td>${{department:'部门',branch:'分公司',subsidiary:'子公司',service:'服务型'}[c.type]}</td>
+                    <td>${c.manager || '-'}</td>
+                    <td style="color:#52c41a;">¥${(c.total_lent || 0).toLocaleString()}</td>
+                    <td style="color:#f5222d;">¥${(c.total_borrowed || 0).toLocaleString()}</td>
+                    <td style="font-weight:600;color:${(c.net_position || 0) >= 0 ? '#52c41a' : '#f5222d'}">¥${(c.net_position || 0).toLocaleString()}</td>
+                    <td><span class="status-tag ${c.status === 'active' ? 'status-active' : 'status-cancelled'}">${c.status === 'active' ? '启用' : '停用'}</span></td>
+                    <td><button class="btn btn-sm btn-default">编辑</button></td>
+                </tr>
+            `).join('');
+        }
+        
+        function renderBalancesTable(balances) {
+            const tbody = document.getElementById('balancesTable');
+            if (balances.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;padding:40px;color:#999;">暂无数据</td></tr>';
+                return;
+            }
+            
+            tbody.innerHTML = balances.map(b => {
+                const net = b.net_position || 0;
+                let positionStatus = net > 0 ? '净债权' : (net < 0 ? '净债务' : '平衡');
+                let statusColor = net > 0 ? '#52c41a' : (net < 0 ? '#f5222d' : '#999');
+                
+                return `
+                    <tr>
+                        <td><strong>${b.name}</strong><br><small>${b.code}</small></td>
+                        <td style="color:#52c41a;">¥${(b.total_lent || 0).toLocaleString()}</td>
+                        <td style="color:#f5222d;">¥${(b.total_borrowed || 0).toLocaleString()}</td>
+                        <td style="font-weight:600;color:${statusColor}">¥${net.toLocaleString()}</td>
+                        <td><span style="color:${statusColor};font-weight:500;">${positionStatus}</span></td>
+                    </tr>
+                `;
+            }).join('');
+        }
+        
+        // ==================== 模态框操作 ====================
+        function showModal(id) {
+            document.getElementById(id).classList.add('show');
+        }
+        
+        function closeModal(id) {
+            document.getElementById(id).classList.remove('show');
+        }
+        
+        function showLoanModal() {
+            document.getElementById('loanForm').reset();
+            document.getElementById('loanDate').valueAsDate = new Date();
+            showModal('loanModal');
+        }
+        
+        function showCenterModal() {
+            document.getElementById('centerForm').reset();
+            showModal('centerModal');
+        }
+        
+        function showRepayModal(loanId) {
+            document.getElementById('repayForm').reset();
+            document.getElementById('repayLoanId').value = loanId;
+            document.getElementById('repayDate').valueAsDate = new Date();
+            showModal('repayModal');
+        }
+        
+        // ==================== 提交表单 ====================
+        async function submitLoan() {
+            const data = {
+                lender_id: document.getElementById('loanLender').value,
+                borrower_id: document.getElementById('loanBorrower').value,
+                principal: parseFloat(document.getElementById('loanPrincipal').value),
+                interest_rate: parseFloat(document.getElementById('loanRate').value),
+                interest_type: document.getElementById('loanInterestType').value,
+                interest_period: document.getElementById('loanInterestPeriod').value,
+                loan_date: document.getElementById('loanDate').value,
+                due_date: document.getElementById('loanDueDate').value,
+                repayment_method: document.getElementById('loanRepaymentMethod').value,
+                installment_count: parseInt(document.getElementById('loanInstallments').value) || 1,
+                purpose: document.getElementById('loanPurpose').value,
+                remarks: document.getElementById('loanRemarks').value,
+                created_by: 'admin'
+            };
+            
+            if (!data.lender_id || !data.borrower_id || !data.principal || !data.interest_rate || !data.loan_date || !data.due_date) {
+                alert('请填写必填项');
+                return;
+            }
+            
+            if (data.lender_id === data.borrower_id) {
+                alert('借款方和贷款方不能相同');
+                return;
+            }
+            
+            const res = await api('/api/loans', {
+                method: 'POST',
+                body: JSON.stringify(data)
+            });
+            
+            if (res.success) {
+                alert('拆借申请提交成功！单号：' + res.loan_no);
+                closeModal('loanModal');
+                loadLoans();
+                loadStatistics();
+            } else {
+                alert('提交失败：' + res.error);
+            }
+        }
+        
+        async function submitCenter() {
+            const data = {
+                code: document.getElementById('centerCode').value,
+                name: document.getElementById('centerName').value,
+                type: document.getElementById('centerType').value,
+                manager: document.getElementById('centerManager').value,
+                credit_limit: parseFloat(document.getElementById('centerCreditLimit').value) || 0
+            };
+            
+            if (!data.code || !data.name) {
+                alert('请填写编码和名称');
+                return;
+            }
+            
+            const res = await api('/api/profit-centers', {
+                method: 'POST',
+                body: JSON.stringify(data)
+            });
+            
+            if (res.success) {
+                alert('利润中心创建成功！');
+                closeModal('centerModal');
+                loadProfitCenters();
+                loadProfitCentersList();
+            } else {
+                alert('创建失败：' + res.error);
+            }
+        }
+        
+        async function submitRepayment() {
+            const loanId = document.getElementById('repayLoanId').value;
+            const data = {
+                repay_date: document.getElementById('repayDate').value,
+                amount: parseFloat(document.getElementById('repayAmount').value),
+                principal_amount: parseFloat(document.getElementById('repayPrincipal').value) || 0,
+                interest_amount: parseFloat(document.getElementById('repayInterest').value) || 0,
+                repay_method: document.getElementById('repayMethod').value,
+                reference_no: document.getElementById('repayReference').value,
+                remarks: document.getElementById('repayRemarks').value,
+                created_by: 'admin'
+            };
+            
+            if (!data.repay_date || !data.amount) {
+                alert('请填写还款日期和金额');
+                return;
+            }
+            
+            const res = await api(`/api/loans/${loanId}/repay`, {
+                method: 'POST',
+                body: JSON.stringify(data)
+            });
+            
+            if (res.success) {
+                alert('还款登记成功！');
+                closeModal('repayModal');
+                loadLoans();
+                loadStatistics();
+            } else {
+                alert('还款失败：' + res.error);
+            }
+        }
+        
+        // ==================== 其他操作 ====================
+        async function approveLoan(loanId) {
+            if (!confirm('确认通过此拆借申请？')) return;
+            
+            const res = await api(`/api/loans/${loanId}/approve`, {
+                method: 'POST',
+                body: JSON.stringify({ approved_by: 'admin' })
+            });
+            
+            if (res.success) {
+                alert('已确认！');
+                loadLoans();
+            } else {
+                alert('操作失败：' + res.error);
+            }
+        }
+        
+        async function viewLoan(loanId) {
+            const res = await api(`/api/loans/${loanId}`);
+            const loan = res.data;
+            if (!loan) return;
+            
+            const content = document.getElementById('detailContent');
+            content.innerHTML = `
+                <div class="detail-section">
+                    <h4>基本信息</h4>
+                    <div class="detail-grid">
+                        <div class="detail-item">
+                            <div class="label">拆借单号</div>
+                            <div class="value">${loan.loan_no}</div>
+                        </div>
+                        <div class="detail-item">
+                            <div class="label">状态</div>
+                            <div class="value">${loan.status}</div>
+                        </div>
+                        <div class="detail-item">
+                            <div class="label">借款方</div>
+                            <div class="value">${loan.borrower_name}</div>
+                        </div>
+                        <div class="detail-item">
+                            <div class="label">贷款方</div>
+                            <div class="value">${loan.lender_name}</div>
+                        </div>
+                        <div class="detail-item">
+                            <div class="label">本金金额</div>
+                            <div class="value">¥${loan.principal.toLocaleString()}</div>
+                        </div>
+                        <div class="detail-item">
+                            <div class="label">年利率</div>
+                            <div class="value">${(loan.interest_rate * 100).toFixed(2)}%</div>
+                        </div>
+                        <div class="detail-item">
+                            <div class="label">借款日期</div>
+                            <div class="value">${loan.loan_date}</div>
+                        </div>
+                        <div class="detail-item">
+                            <div class="label">到期日期</div>
+                            <div class="value">${loan.due_date}</div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="detail-section">
+                    <h4>应还金额（截至今日）</h4>
+                    <div class="detail-grid">
+                        <div class="detail-item">
+                            <div class="label">本金</div>
+                            <div class="value">¥${loan.principal.toLocaleString()}</div>
+                        </div>
+                        <div class="detail-item">
+                            <div class="label">利息</div>
+                            <div class="value">¥${loan.current_interest.toLocaleString()}</div>
+                        </div>
+                        <div class="detail-item" style="grid-column:span 2;background:#667eea;color:white;">
+                            <div class="label" style="color:rgba(255,255,255,0.8)">应还总额</div>
+                            <div class="value" style="color:white;font-size:24px;">¥${loan.total_due.toLocaleString()}</div>
+                        </div>
+                    </div>
+                </div>
+                
+                ${loan.schedules && loan.schedules.length > 0 ? `
+                <div class="detail-section">
+                    <h4>还款计划</h4>
+                    <div class="schedule-list">
+                        ${loan.schedules.map(s => `
+                            <div class="schedule-item">
+                                <div>第${s.period_no}期 · 到期：${s.due_date}</div>
+                                <div style="font-weight:600;">¥${s.total_amount.toLocaleString()}</div>
+                            </div>
+                        `).join('')}
+                    </div>
+                </div>
+                ` : ''}
+                
+                ${loan.repayments && loan.repayments.length > 0 ? `
+                <div class="detail-section">
+                    <h4>还款记录</h4>
+                    <div class="schedule-list">
+                        ${loan.repayments.map(r => `
+                            <div class="schedule-item">
+                                <div>${r.repay_date} · ${r.repay_method === 'transfer' ? '银行转账' : '内部划转'}</div>
+                                <div style="font-weight:600;color:#52c41a;">¥${r.amount.toLocaleString()}</div>
+                            </div>
+                        `).join('')}
+                    </div>
+                </div>
+                ` : '<div class="detail-section"><h4>还款记录</h4><p style="color:#999;">暂无还款记录</p></div>'}
+            `;
+            
+            showModal('detailModal');
+        }
+        
+        // 点击模态框外部关闭
+        document.querySelectorAll('.modal').forEach(modal => {
+            modal.addEventListener('click', (e) => {
+                if (e.target === modal) closeModal(modal.id);
+            });
+        });
+    </script>
+</body>
+</html>

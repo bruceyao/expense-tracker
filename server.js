@@ -1134,6 +1134,9 @@ app.get('/api/finance-overview', (req, res) => {
   });
 });
 
+// 注册利润中心拆借管理路由
+require("./routes/interCompanyLoans")(app, db);
+
 // 启动服务器
 app.listen(PORT, '0.0.0.0', () => {
   console.log(`费用管理系统运行在 http://0.0.0.0:${PORT}`);
